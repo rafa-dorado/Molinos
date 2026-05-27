@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>El Gusano Acechador · Edición Cosecha v3</title>
+<style>
+:root{
+    --field:#3d8b3d; --field-dark:#2e6b2e;
+    --sack:#e7d8c9; --sack-edge:#5d4037; --sack-deep:#3e2723;
+    --gold:#ffd54f; --gold-deep:#f9a825;
+    --danger:#ff1744; --safe:#00c853;
+    --ink:#1a0e0a;
+    --sky:#87ceeb; --sky-deep:#4a90c2;
+}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
+html,body{touch-action:none;}
+body{
+    margin:0; min-height:100vh; overflow:hidden;
+    background:radial-gradient(circle at 50% 0%,#5cb85c 0%,var(--field) 50%,var(--field-dark) 100%);
+    color:#fff;
+    font-family:'Segoe UI',Tahoma,sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    padding:14px;
+    transition:background 1s;
+}
+body.phase-mill{background:radial-gradient(circle at 50% 0%,var(--sky) 0%,var(--sky-deep) 70%,#2e6b2e 100%);}
+body.phase-wheat{background:radial-gradient(circle at 50% 0%,#f9c84a 0%,#e89c30 50%,#8b5a2b 100%);}
+body::before{
+    content:''; position:fixed; inset:0; pointer-events:none;
+    background-image:
+        radial-gradient(circle at 20% 30%,rgba(255,255,255,.08) 1px,transparent 2px),
+        radial-gradient(circle at 70% 60%,rgba(255,255,255,.06) 1px,transparent 2px),
+        radial-gradient(circle at 40% 80%,rgba(0,0,0,.1) 1px,transparent 2px);
+    background-size:60px 60px,80px 80px,100px 100px;
+    opacity:.5;
+}
+
+h1{
+    margin:0 0 6px; font-size:clamp(1.2rem,4vw,2rem); letter-spacing:2px;
+    color:var(--gold); text-align:center;
+    text-shadow:3px 3px 0 var(--ink),0 0 25px rgba(255,213,79,.5);
+}
+h1 span{color:#fff;font-size:.7em;letter-spacing:4px;display:block;margin-top:2px;}
+
+/* ===== HUD ===== */
+#hud{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:center;
+    background:rgba(0,0,0,.4); padding:8px 18px; border-radius:50px;
+    border:2px solid rgba(255,213,79,.4);
+    backdrop-filter:blur(8px);
+    margin-bottom:6px;
+}
+.heart{font-size:28px;transition:all .3s;display:inline-block;}
+.heart.lost{opacity:.15;filter:grayscale(1);transform:scale(.7);}
+.heart.dmg{animation:heartDmg .5s;}
+@keyframes heartDmg{50%{transform:scale(1.6);filter:brightness(2);}}
+.divider{width:2px;height:26px;background:rgba(255,255,255,.3);}
+#count-wrap,#level-wrap,#best-wrap{font-size:1rem;display:flex;align-items:center;gap:6px;}
+#count{font-size:1.4rem;font-weight:bold;color:var(--gold);text-shadow:0 0 12px var(--gold);min-width:30px;text-align:right;}
+#level{font-weight:bold;color:#fff;}
+#best{color:#aed581;font-weight:bold;}
+#combo{
+    color:var(--danger);font-weight:bold;font-size:.95rem;
+    opacity:0; transition:all .3s;
+    text-shadow:0 0 10px var(--danger);
+}
+#combo.show{opacity:1;transform:scale(1.2);}
+
+#shield-msg{
+    height:30px; font-size:1rem; font-weight:bold;
+    margin:4px 0; letter-spacing:2px;
+    transition:all .3s; text-transform:uppercase;
+    text-shadow:0 2px 6px rgba(0,0,0,.5);
+    text-align:center;
+}
+
+/* ===== Stage común ===== */
+.stage{
+    width:min(96vw,1100px); height:min(70vh,640px);
+    margin:6px auto; position:relative;
+    border:10px solid var(--sack-edge);
+    border-radius:14px;
+    overflow:hidden;
+    touch-action:none;
+    box-shadow:inset 0 0 120px rgba(80,50,30,.35),inset 0 0 30px rgba(0,0,0,.2),0 15px 40px rgba(0,0,0,.6);
+}
+
+/* ===== Fase 1: Molino ===== */
+#mill-stage{
+    background:
+        linear-gradient(180deg,#bce4f5 0%,#dff3a4 65%,#7cb96b 100%);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+}
+#mill-stage::before{
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background:
+        radial-gradient(ellipse at 80% 25%,rgba(255,255,255,.5),transparent 25%),
+        radial-gradient(ellipse at 20% 35%,rgba(255,255,255,.4),transparent 22%);
+}
+.mill-svg{width:min(60%,420px);height:auto;filter:drop-shadow(0 10px 20px rgba(0,0,0,.35));}
+.blade-group{transform-origin:200px 130px;animation:bladeSpin 8s linear infinite;}
+.blade-group.fast{animation-duration:1.5s;}
+.blade-group.boost{animation-duration:.6s;}
+@keyframes bladeSpin{to{transform:rotate(360deg);}}
+.spin-ind{
+    position:absolute; bottom:18px; left:50%; transform:translateX(-50%);
+    background:rgba(0,0,0,.5); padding:10px 20px; border-radius:30px;
+    font-size:1rem; letter-spacing:1px; color:#fff; backdrop-filter:blur(6px);
+    border:1px solid rgba(255,213,79,.4);
+}
+.spin-ind b{color:var(--gold);}
+.fact-bubble{
+    position:absolute; max-width:280px;
+    background:rgba(255,255,255,.96); color:#222;
+    padding:14px 18px; border-radius:14px;
+    font-size:.95rem; line-height:1.4;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);
+    border:3px solid var(--gold);
+    animation:popIn .4s ease-out;
+}
+.fact-bubble b{color:var(--gold-deep);}
+.fact-bubble::after{
+    content:''; position:absolute; width:0;height:0;
+    border:12px solid transparent;
+}
+.fact-bubble.left::after{left:-22px;top:30px;border-right-color:var(--gold);}
+.fact-bubble.right::after{right:-22px;top:30px;border-left-color:var(--gold);}
+.fact-bubble.bottom::after{bottom:-22px;left:30px;border-top-color:var(--gold);}
+@keyframes popIn{from{opacity:0;transform:scale(.6) translateY(20px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.hotspot{
+    position:absolute; width:42px; height:42px; border-radius:50%;
+    background:rgba(255,213,79,.85);
+    border:3px solid #fff;
+    cursor:pointer;
+    box-shadow:0 0 0 0 rgba(255,213,79,.7),0 4px 12px rgba(0,0,0,.4);
+    animation:hotspotPulse 1.6s infinite;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--ink); font-weight:bold; font-size:1.3rem;
+    z-index:10;
+}
+.hotspot.done{background:var(--safe);color:#fff;animation:none;}
+@keyframes hotspotPulse{
+    0%{box-shadow:0 0 0 0 rgba(255,213,79,.7),0 4px 12px rgba(0,0,0,.4);}
+    70%{box-shadow:0 0 0 18px rgba(255,213,79,0),0 4px 12px rgba(0,0,0,.4);}
+    100%{box-shadow:0 0 0 0 rgba(255,213,79,0),0 4px 12px rgba(0,0,0,.4);}
+}
+
+/* ===== Fase 2: Trigo (drag & drop ciclo) ===== */
+#wheat-stage{
+    background:linear-gradient(180deg,#ffe8b0 0%,#f4c976 60%,#a06a30 100%);
+}
+.cycle-step{
+    position:absolute; width:130px; height:140px;
+    border-radius:14px;
+    background:rgba(255,255,255,.92); color:#222;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:8px; gap:4px;
+    box-shadow:0 8px 18px rgba(0,0,0,.3);
+    border:3px dashed var(--sack-edge);
+    text-align:center;
+}
+.cycle-step .icon{font-size:42px;}
+.cycle-step .lab{font-size:.78rem;font-weight:bold;letter-spacing:1px;color:var(--sack-deep);}
+.cycle-step .num{
+    position:absolute; top:-12px; left:-12px;
+    width:30px;height:30px;border-radius:50%;
+    background:var(--gold);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:bold;border:3px solid #fff;
+    box-shadow:0 3px 8px rgba(0,0,0,.3);
+}
+.cycle-step.slot .icon,.cycle-step.slot .lab{opacity:.15;}
+.cycle-step.slot.filled{border-style:solid;border-color:var(--safe);background:#e8f5e9;}
+.cycle-step.slot.filled .icon,.cycle-step.slot.filled .lab{opacity:1;}
+.drag-piece{
+    position:absolute; width:90px; height:100px;
+    border-radius:12px;
+    background:#fff; color:#222;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:4px; padding:6px;
+    box-shadow:0 6px 14px rgba(0,0,0,.35);
+    border:2px solid var(--gold);
+    cursor:grab; touch-action:none;
+    z-index:20; transition:transform .15s, box-shadow .15s;
+}
+.drag-piece:hover{transform:scale(1.06);box-shadow:0 10px 22px rgba(0,0,0,.45);}
+.drag-piece.dragging{cursor:grabbing;z-index:50;transform:scale(1.15) rotate(-4deg);box-shadow:0 14px 30px rgba(0,0,0,.5);}
+.drag-piece .icon{font-size:34px;}
+.drag-piece .lab{font-size:.7rem;font-weight:bold;text-align:center;color:var(--sack-deep);}
+.drag-piece.placed{display:none;}
+.cycle-arrow{position:absolute;font-size:28px;color:var(--sack-deep);opacity:.6;font-weight:bold;}
+#wheat-info{
+    position:absolute; top:14px; left:50%; transform:translateX(-50%);
+    background:rgba(0,0,0,.6); color:#fff;
+    padding:10px 22px; border-radius:30px;
+    font-size:.95rem; letter-spacing:1px;
+    border:2px solid var(--gold);
+    backdrop-filter:blur(6px);
+    text-align:center; max-width:90%;
+}
+#wheat-info b{color:var(--gold);}
+
+/* ===== Fase 3: Juego del gusano ===== */
+#bag{
+    background:radial-gradient(ellipse at 30% 30%,#f3e8d8,var(--sack) 60%,#d4c0a8 100%);
+    cursor:none;
+}
+#bag::before{
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background-image:
+        repeating-linear-gradient(45deg,rgba(120,90,60,.08) 0,rgba(120,90,60,.08) 1px,transparent 1px,transparent 4px),
+        repeating-linear-gradient(-45deg,rgba(120,90,60,.08) 0,rgba(120,90,60,.08) 1px,transparent 1px,transparent 4px);
+    opacity:.7;
+}
+#bag.shake{animation:shake .5s;}
+@keyframes shake{
+    0%,100%{transform:translate(0,0)}
+    15%{transform:translate(-8px,4px) rotate(-.5deg)}
+    30%{transform:translate(7px,-5px) rotate(.5deg)}
+    45%{transform:translate(-5px,6px) rotate(-.3deg)}
+    60%{transform:translate(6px,-3px) rotate(.3deg)}
+    80%{transform:translate(-3px,2px)}
+}
+
+.trigo{
+    position:absolute; font-size:30px; cursor:pointer; z-index:5;
+    filter:drop-shadow(2px 3px 3px rgba(0,0,0,.3));
+    transition:transform .15s, filter .15s;
+    transform-origin:center;
+}
+.trigo:hover{transform:scale(1.15) rotate(-8deg);filter:drop-shadow(0 0 10px var(--gold)) drop-shadow(2px 3px 3px rgba(0,0,0,.3));}
+.trigo.held{
+    z-index:100; pointer-events:none;
+    transform:scale(1.6) rotate(-15deg);
+    filter:drop-shadow(0 0 20px var(--safe)) drop-shadow(0 0 30px var(--gold));
+    animation:heldPulse .6s infinite alternate;
+}
+.trigo.golden{filter:drop-shadow(0 0 12px var(--gold)) drop-shadow(0 0 4px #fff);animation:goldenSpin 2s linear infinite;}
+@keyframes goldenSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes heldPulse{from{transform:scale(1.5) rotate(-12deg)}to{transform:scale(1.7) rotate(-18deg)}}
+
+#shield-ring{
+    position:absolute; pointer-events:none; z-index:90;
+    width:90px; height:90px; border-radius:50%;
+    border:3px solid var(--safe);
+    box-shadow:0 0 30px var(--safe),inset 0 0 20px rgba(0,200,83,.3);
+    opacity:0; transition:opacity .2s;
+    transform:translate(-50%,-50%);
+}
+#shield-ring.on{opacity:.85;animation:ringSpin 3s linear infinite;}
+@keyframes ringSpin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+#cursor{
+    position:absolute; pointer-events:none; z-index:80;
+    width:24px; height:24px; border-radius:50%;
+    border:2px solid rgba(255,255,255,.8);
+    box-shadow:0 0 0 1px rgba(0,0,0,.4),inset 0 0 8px rgba(255,255,255,.4);
+    transform:translate(-50%,-50%);
+    transition:background .15s, border-color .15s;
+}
+#cursor.danger{background:rgba(255,23,68,.4);border-color:var(--danger);}
+
+#worm-container{position:absolute;z-index:50;pointer-events:none;left:0;top:0;}
+.segment{
+    position:absolute; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#aed581,#558b2f 70%,#33691e);
+    box-shadow:0 4px 8px rgba(0,0,0,.4),inset -3px -3px 6px rgba(0,0,0,.25);
+    transform:translate(-50%,-50%);
+    transition:opacity .3s, background .5s;
+}
+.segment.head{
+    background:radial-gradient(circle at 35% 30%,#c5e1a5,#689f38 70%,#33691e);
+    box-shadow:0 4px 12px rgba(0,0,0,.5),inset -4px -4px 8px rgba(0,0,0,.3),0 0 25px rgba(255,23,68,.3);
+}
+.segment.angry{background:radial-gradient(circle at 35% 30%,#ff8a65,#d84315 70%,#bf360c) !important;}
+.eye{
+    position:absolute; width:10px; height:10px; background:#fff; border-radius:50%;
+    box-shadow:0 0 4px rgba(0,0,0,.5);
+}
+.eye::after{
+    content:''; position:absolute; width:5px; height:5px; background:#000; border-radius:50%;
+    top:3px; left:3px;
+}
+
+#basket{
+    width:200px; height:130px; position:absolute; bottom:-8px; right:-8px;
+    background:linear-gradient(135deg,#6d4c41 0%,var(--sack-deep) 60%,#1a0e0a 100%);
+    border-radius:60px 8px 0 0;
+    border-left:4px solid #1a0e0a; border-top:4px solid #1a0e0a;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--gold); font-weight:bold; letter-spacing:2px;
+    box-shadow:inset 0 8px 20px rgba(0,0,0,.4),-5px -5px 15px rgba(0,0,0,.3);
+    z-index:30; overflow:hidden;
+}
+#basket::before{
+    content:''; position:absolute; inset:0;
+    background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0,rgba(0,0,0,.3) 2px,transparent 2px,transparent 14px);
+    opacity:.5;
+}
+#basket.glow{box-shadow:inset 0 8px 20px rgba(0,0,0,.4),0 0 40px var(--safe),-5px -5px 15px rgba(0,0,0,.3);}
+#basket-fill{
+    position:absolute; bottom:0; left:0; right:0; height:0%;
+    background:linear-gradient(180deg,rgba(255,213,79,.6),rgba(249,168,37,.8));
+    transition:height .4s cubic-bezier(.34,1.56,.64,1);
+    z-index:1;
+}
+#basket-label{position:relative;z-index:2;font-size:.8rem;text-shadow:0 2px 4px rgba(0,0,0,.6);}
+#basket-icon{position:relative;z-index:2;font-size:30px;margin-bottom:4px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));}
+
+#danger-flash{
+    position:absolute; inset:0; pointer-events:none; z-index:200;
+    background:radial-gradient(circle at center,transparent 60%,rgba(255,23,68,.3));
+    opacity:0; transition:opacity .15s;
+}
+#danger-flash.on{opacity:1;animation:dangerPulse 1s infinite;}
+@keyframes dangerPulse{0%,100%{opacity:.4}50%{opacity:.9}}
+
+.float-pts{
+    position:absolute; pointer-events:none; z-index:150;
+    font-weight:bold; font-size:1.3rem;
+    color:var(--gold); text-shadow:0 0 10px var(--gold),2px 2px 0 var(--ink);
+    animation:floatUp 1s ease-out forwards;
+}
+@keyframes floatUp{
+    0%{opacity:1;transform:translateY(0) scale(.8)}
+    100%{opacity:0;transform:translateY(-50px) scale(1.3)}
+}
+.particle{position:absolute;border-radius:50%;pointer-events:none;z-index:140;}
+
+/* ===== Overlays ===== */
+.overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.85); backdrop-filter:blur(10px);
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    z-index:9999; color:#fff; padding:20px; text-align:center;
+}
+.overlay.show{display:flex;}
+.overlay h2{
+    font-size:clamp(2rem,7vw,3.5rem); margin:0 0 12px;
+    text-shadow:4px 4px 0 var(--ink),0 0 30px currentColor;
+    letter-spacing:3px;
+}
+.overlay h2.win{color:var(--gold);}
+.overlay h2.lose{color:var(--danger);}
+.overlay h2.start{color:var(--gold);}
+.overlay p{font-size:1.05rem;color:#ddd;margin:4px 0;max-width:560px;line-height:1.5;}
+.overlay button{
+    margin-top:20px; padding:14px 36px; font-size:1.05rem; font-weight:bold;
+    background:var(--gold); color:var(--ink); border:none; border-radius:10px;
+    cursor:pointer; letter-spacing:2px;
+    box-shadow:0 6px 0 var(--gold-deep);
+    transition:all .15s;
+}
+.overlay button:disabled{opacity:.4;cursor:not-allowed;box-shadow:0 6px 0 #888;}
+.overlay button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--gold-deep);}
+.overlay button:not(:disabled):active{transform:translateY(4px);box-shadow:0 2px 0 var(--gold-deep);}
+.howto{margin-top:18px;padding:14px 18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,213,79,.3);border-radius:12px;max-width:520px;font-size:.95rem;line-height:1.7;text-align:left;}
+.howto b{color:var(--gold);}
+.phase-title{
+    font-size:.9rem;letter-spacing:4px;color:var(--gold);
+    background:rgba(0,0,0,.4);padding:6px 18px;border-radius:30px;
+    margin-bottom:10px; border:1px solid rgba(255,213,79,.3);
+}
+
+.top-btns{position:fixed; top:14px; right:14px; z-index:1000;display:flex;gap:8px;}
+.top-btns button{
+    width:40px; height:40px; border-radius:50%;
+    background:rgba(0,0,0,.5); color:#fff; border:1px solid rgba(255,255,255,.3);
+    cursor:pointer; font-size:18px;
+}
+.top-btns button:hover{background:rgba(0,0,0,.75);}
+
+
+#next-phase-btn{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    padding:14px 32px; font-size:1rem; font-weight:bold;
+    background:var(--safe); color:#fff; border:none; border-radius:30px;
+    cursor:pointer; letter-spacing:2px;
+    box-shadow:0 6px 0 #00701a, 0 10px 30px rgba(0,200,83,.5);
+    z-index:500; display:none;
+    animation:nextPulse 1.2s ease-in-out infinite;
+}
+#next-phase-btn.show{display:block;}
+@keyframes nextPulse{50%{transform:translateX(-50%) scale(1.06);}}
+#next-phase-btn:hover{background:#00e676;}
+
+.hidden{display:none !important;}
+</style>
+</head>
+<body><style>
+#pwd-overlay{
+  position:fixed;inset:0;z-index:99999;
+  background:linear-gradient(160deg,#1a0e0a 0%,#3a2410 50%,#1a0e0a 100%);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Georgia',serif;
+}
+#pwd-box{
+  background:linear-gradient(160deg,#fff8e7,#f5e6b3);
+  border:4px solid #5a3a1b;border-radius:20px;
+  padding:36px 32px;width:min(400px,92vw);text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 0 30px rgba(212,160,23,.1);
+  position:relative;
+}
+#pwd-box::before{
+  content:'';position:absolute;inset:7px;
+  border:2px dashed rgba(90,58,27,.3);border-radius:14px;pointer-events:none;
+}
+#pwd-box h2{
+  margin:0 0 6px;font-size:1.7rem;color:#3a2410;
+  text-shadow:1px 1px 0 #f4c95d;letter-spacing:.5px;
+}
+#pwd-box p{color:#6b4423;font-style:italic;font-size:.9rem;margin:0 0 20px}
+#pwd-input{
+  width:100%;padding:14px;font-size:1.5rem;text-align:center;
+  border:3px solid #5a3a1b;border-radius:10px;background:#fff;
+  color:#3a2410;font-family:'Courier New',monospace;font-weight:bold;
+  letter-spacing:4px;outline:none;margin-bottom:12px;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.1);
+}
+#pwd-input:focus{border-color:#e8a93a;box-shadow:0 0 12px rgba(232,169,58,.4)}
+#pwd-btn{
+  width:100%;padding:15px;font-size:1.1rem;font-weight:bold;
+  background:linear-gradient(180deg,#f4c95d,#e8a93a);
+  color:#3a2410;border:3px solid #5a3a1b;border-radius:10px;
+  cursor:pointer;font-family:'Georgia',serif;
+  box-shadow:0 4px 0 #5a3a1b;transition:transform .15s,box-shadow .15s;
+}
+#pwd-btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 #5a3a1b}
+#pwd-btn:active{transform:translateY(0);box-shadow:0 2px 0 #5a3a1b}
+#pwd-err{
+  margin-top:10px;color:#d64545;font-weight:bold;font-size:.9rem;
+  min-height:22px;transition:all .2s;
+}
+#pwd-shake{animation:pwdShake .4s ease}
+@keyframes pwdShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+</style>
+<div id="pwd-overlay">
+  <div id="pwd-box">
+    <h2>🔐 Acceso restringido</h2>
+    <p>Introduce la contraseña para jugar a<br><b>El Gusano Acechador</b></p>
+    <input id="pwd-input" type="password" maxlength="10" placeholder="••••••" autocomplete="off"/>
+    <button id="pwd-btn" onclick="checkPwd()">🔓 Entrar</button>
+    <div id="pwd-err"></div>
+  </div>
+</div>
+<script>
+(function(){
+  function checkPwd(){
+    var v=document.getElementById('pwd-input').value.trim();
+    if(v==='956748'){
+      var o=document.getElementById('pwd-overlay');
+      o.style.transition='opacity .5s';o.style.opacity='0';
+      setTimeout(function(){o.remove();},520);
+    } else {
+      var b=document.getElementById('pwd-box');
+      b.classList.remove('pwd-shake');void b.offsetWidth;b.classList.add('pwd-shake');
+      document.getElementById('pwd-err').textContent='❌ Contraseña incorrecta. Inténtalo de nuevo.';
+      document.getElementById('pwd-input').value='';
+      document.getElementById('pwd-input').focus();
+    }
+  }
+  window.checkPwd=checkPwd;
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&document.getElementById('pwd-overlay'))checkPwd();
+  });
+})();
+</script>
+
+<div class="top-btns">
+    <button id="pause-btn" title="Pausa" class="hidden">⏸️</button>
+    <button id="sound-btn" title="Sonido">🔊</button>
+</div>
+
+<h1>🌾 PROTEGE LA COSECHA <span id="subtitle">· EL GUSANO ACECHADOR ·</span></h1>
+
+<!-- HUD del juego (sólo fase 3) -->
+<div id="hud" class="hidden">
+    <span id="h1" class="heart">❤️</span>
+    <span id="h2" class="heart">❤️</span>
+    <span id="h3" class="heart">❤️</span>
+    <div class="divider"></div>
+    <div id="count-wrap">🌾 <span id="count">0</span> <span style="opacity:.6">/ <span id="target">25</span></span></div>
+    <div class="divider"></div>
+    <div id="level-wrap">Nivel <span id="level">1</span></div>
+    <div class="divider"></div>
+    <div id="best-wrap">🏆 <span id="best">0</span></div>
+    <div class="divider"></div>
+    <span id="combo"></span>
+</div>
+
+<div id="shield-msg" class="hidden">¡COGE UN TRIGO PARA PROTEGERTE!</div>
+
+<!-- ============= FASE 1: MOLINO ============= -->
+<div id="mill-stage" class="stage hidden">
+    <svg class="mill-svg" viewBox="0 0 400 360">
+        <!-- colina -->
+        <ellipse cx="200" cy="350" rx="260" ry="40" fill="#7cb96b"/>
+        <!-- base molino -->
+        <polygon points="120,330 280,330 260,150 140,150" fill="#f5f0e6" stroke="#5d4037" stroke-width="3"/>
+        <polygon points="140,150 260,150 200,90" fill="#8d4925" stroke="#3e2723" stroke-width="3"/>
+        <!-- ventanas -->
+        <rect x="180" y="200" width="40" height="50" fill="#5d4037" rx="4"/>
+        <rect x="155" y="270" width="30" height="40" fill="#5d4037" rx="3"/>
+        <rect x="215" y="270" width="30" height="40" fill="#5d4037" rx="3"/>
+        <!-- eje aspas -->
+        <circle cx="200" cy="130" r="14" fill="#3e2723" stroke="#1a0e0a" stroke-width="2"/>
+        <!-- aspas -->
+        <g class="blade-group" id="blades">
+            <g>
+                <rect x="195" y="20" width="10" height="110" fill="#5d4037"/>
+                <polygon points="170,30 230,30 215,120 185,120" fill="#fafafa" stroke="#5d4037" stroke-width="2"/>
+            </g>
+            <g transform="rotate(90 200 130)">
+                <rect x="195" y="20" width="10" height="110" fill="#5d4037"/>
+                <polygon points="170,30 230,30 215,120 185,120" fill="#fafafa" stroke="#5d4037" stroke-width="2"/>
+            </g>
+            <g transform="rotate(180 200 130)">
+                <rect x="195" y="20" width="10" height="110" fill="#5d4037"/>
+                <polygon points="170,30 230,30 215,120 185,120" fill="#fafafa" stroke="#5d4037" stroke-width="2"/>
+            </g>
+            <g transform="rotate(270 200 130)">
+                <rect x="195" y="20" width="10" height="110" fill="#5d4037"/>
+                <polygon points="170,30 230,30 215,120 185,120" fill="#fafafa" stroke="#5d4037" stroke-width="2"/>
+            </g>
+            <circle cx="200" cy="130" r="10" fill="#3e2723"/>
+        </g>
+    </svg>
+
+    <!-- Hotspots informativos -->
+    <div class="hotspot" id="hs-blades" style="top:18%;left:50%;transform:translateX(-50%);">?</div>
+    <div class="hotspot" id="hs-wall" style="top:55%;left:30%;">?</div>
+    <div class="hotspot" id="hs-base" style="top:78%;left:65%;">?</div>
+
+    <div id="fact-area"></div>
+
+    <div class="spin-ind">
+        Velocidad del viento: <b id="wind-lbl">SUAVE</b> · Click en el molino para soplar 💨
+    </div>
+</div>
+
+<!-- ============= FASE 2: TRIGO ============= -->
+<div id="wheat-stage" class="stage hidden">
+    <div id="wheat-info">Arrastra cada etapa a su <b>casilla numerada</b> para completar el ciclo del trigo 🌾</div>
+    <!-- contenido inyectado por JS -->
+</div>
+
+<!-- ============= FASE 3: JUEGO ============= -->
+<div id="bag" class="stage hidden">
+    <div id="cursor"></div>
+    <div id="shield-ring"></div>
+    <div id="worm-container"></div>
+    <div id="basket">
+        <div id="basket-fill"></div>
+        <div id="basket-icon">🧺</div>
+        <div id="basket-label">DEPOSITA AQUÍ</div>
+    </div>
+    <div id="danger-flash"></div>
+</div>
+
+<!-- ============= OVERLAYS ============= -->
+<div id="start-overlay" class="overlay show">
+    <div class="phase-title">AVENTURA EN 3 FASES</div>
+    <h2 class="start">EL GUSANO ACECHADOR</h2>
+    <p>Antes de defender la cosecha, aprenderás cómo el viento mueve los molinos y cómo nace el trigo. Luego, tendrás que protegerlo del gusano. ¡Suerte!</p>
+    <div class="howto">
+        🌬️ <b>Fase 1 — Molinos:</b> Descubre las partes del molino y haz girar las aspas.<br>
+        🌾 <b>Fase 2 — Trigo:</b> Ordena el ciclo de la planta arrastrando piezas.<br>
+        🐛 <b>Fase 3 — Defensa:</b> Recoge trigos y llévalos a la cesta antes de que el gusano te muerda. ¡Cuanto más cojas, más rápido se vuelve!
+    </div>
+    <button id="start-btn">EMPEZAR AVENTURA</button>
+</div>
+
+<div id="phase-overlay" class="overlay">
+    <div class="phase-title" id="po-tag">FASE</div>
+    <h2 class="start" id="po-title"></h2>
+    <p id="po-msg"></p>
+    <button id="po-btn" disabled>...</button>
+</div>
+
+<div id="pause-overlay" class="overlay">
+    <h2 class="start">PAUSA</h2>
+    <p>El gusano espera...</p>
+    <button id="resume-btn">CONTINUAR</button>
+</div>
+
+<div id="overlay" class="overlay">
+    <h2 id="ov-title"></h2>
+    <p id="ov-msg"></p>
+    <p id="ov-stat"></p>
+    <button onclick="location.reload()">JUGAR DE NUEVO</button>
+</div>
+
+<button id="next-phase-btn">SIGUIENTE FASE →</button>
+
+<script>
+'use strict';
+
+// ===== Audio =====
+let soundOn=true, ac=null;
+function getAC(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();return ac;}
+function beep(f=440,d=.1,t='sine',v=.06){
+    if(!soundOn)return;
+    try{
+        const c=getAC(),o=c.createOscillator(),g=c.createGain();
+        o.type=t;o.frequency.value=f;g.gain.value=v;
+        g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+d);
+        o.connect(g);g.connect(c.destination);
+        o.start();o.stop(c.currentTime+d);
+    }catch(e){}
+}
+const $=id=>document.getElementById(id);
+$('sound-btn').onclick=()=>{soundOn=!soundOn;$('sound-btn').innerText=soundOn?'🔊':'🔇';};
+
+// ===== Flujo de fases =====
+const phases=['mill','wheat','game'];
+let _pendingNext=null;
+function showPhaseIntro(tag,title,msg,startTxt,nextTxt,onNext){
+    $('po-tag').innerText=tag;
+    $('po-title').innerText=title;
+    $('po-msg').innerHTML=msg;
+    const b=$('po-btn');
+    b.innerText=startTxt;
+    b.disabled=false;
+    b.onclick=()=>{$('phase-overlay').classList.remove('show');};
+    $('phase-overlay').classList.add('show');
+    // configurar botón flotante "siguiente"
+    _pendingNext={txt:nextTxt,fn:onNext};
+    const nb=$('next-phase-btn');
+    nb.classList.remove('show');
+    nb.innerText=nextTxt;
+}
+function enablePhaseBtn(){
+    if(!_pendingNext)return;
+    const nb=$('next-phase-btn');
+    nb.innerText=_pendingNext.txt;
+    nb.classList.add('show');
+    nb.onclick=()=>{
+        nb.classList.remove('show');
+        const fn=_pendingNext.fn;
+        _pendingNext=null;
+        fn();
+    };
+    beep(900,.15,'sine',.07);
+    setTimeout(()=>beep(1100,.18,'sine',.07),140);
+}
+
+// ===== FASE 1: Molino =====
+const millFacts={
+    blades:{
+        title:'Las aspas',
+        text:'Las <b>aspas</b> capturan el viento. Su forma inclinada convierte el empuje del aire en <b>movimiento giratorio</b>. En los molinos clásicos suelen ser cuatro y miden hasta 12 m.'
+    },
+    wall:{
+        title:'La torre',
+        text:'La <b>torre</b> es de piedra o ladrillo y aloja el <b>eje y los engranajes</b>. Dentro, una rueda dentada transmite el giro de las aspas hasta la <b>muela</b> que tritura el grano.'
+    },
+    base:{
+        title:'La base',
+        text:'En la base se almacena la <b>harina</b> recién molida. El molinero recoge los sacos y los lleva a la panadería. ¡Sin viento, no hay pan! 🍞'
+    }
+};
+let millSpinBoosts=0, millFactsViewed=0;
+const totalFacts=3;
+function setupMill(){
+    const stage=$('mill-stage');
+    const factArea=$('fact-area');
+    const blades=$('blades');
+    const windLbl=$('wind-lbl');
+    let speed=1;
+
+    function setSpeed(s){
+        speed=s;
+        blades.classList.remove('fast','boost');
+        if(s===2){blades.classList.add('fast');windLbl.innerText='FUERTE';}
+        else if(s===3){blades.classList.add('boost');windLbl.innerText='¡VENDAVAL!';}
+        else windLbl.innerText='SUAVE';
+    }
+
+    stage.addEventListener('click',e=>{
+        if(e.target.classList.contains('hotspot'))return;
+        millSpinBoosts++;
+        setSpeed(Math.min(3,1+Math.floor(millSpinBoosts/2)));
+        beep(300+millSpinBoosts*60,.08,'square',.05);
+        // efecto viento visual
+        const w=document.createElement('div');
+        w.innerText='💨';
+        w.style.cssText=`position:absolute;font-size:30px;left:${e.offsetX}px;top:${e.offsetY}px;pointer-events:none;animation:floatUp 1s forwards;`;
+        stage.appendChild(w);
+        setTimeout(()=>w.remove(),1000);
+        setTimeout(()=>{if(millSpinBoosts>0){millSpinBoosts--;setSpeed(Math.min(3,1+Math.floor(millSpinBoosts/2)));}},2500);
+    });
+
+    function showFact(key,bubblePos,btnEl){
+        // limpiar otras burbujas
+        factArea.innerHTML='';
+        const f=millFacts[key];
+        const b=document.createElement('div');
+        b.className='fact-bubble '+bubblePos.cls;
+        b.style.cssText=`top:${bubblePos.top};left:${bubblePos.left};${bubblePos.right?'right:'+bubblePos.right:''}`;
+        b.innerHTML=`<b>${f.title}</b><br>${f.text}`;
+        factArea.appendChild(b);
+        if(!btnEl.classList.contains('done')){
+            btnEl.classList.add('done');
+            btnEl.innerText='✓';
+            millFactsViewed++;
+            beep(700,.12,'sine',.06);
+            if(millFactsViewed>=totalFacts){
+                $('po-msg').innerHTML='¡Has descubierto las <b>3 partes</b> del molino! Ahora veamos cómo crece el trigo.';
+                enablePhaseBtn();
+            }
+        }
+    }
+    $('hs-blades').onclick=e=>{e.stopPropagation();showFact('blades',{cls:'right',top:'10%',left:'auto',right:'5%'},$('hs-blades'));};
+    $('hs-wall').onclick=e=>{e.stopPropagation();showFact('wall',{cls:'left',top:'45%',left:'10%'},$('hs-wall'));};
+    $('hs-base').onclick=e=>{e.stopPropagation();showFact('base',{cls:'left',top:'70%',left:'10%'},$('hs-base'));};
+}
+
+// ===== FASE 2: Trigo (drag & drop ciclo) =====
+const cycleSteps=[
+    {icon:'🌱',lab:'SEMILLA'},
+    {icon:'🌿',lab:'BROTE'},
+    {icon:'🌾',lab:'ESPIGA'},
+    {icon:'🚜',lab:'COSECHA'},
+    {icon:'🌬️',lab:'MOLIDO'},
+    {icon:'🍞',lab:'PAN'}
+];
+let placedCount=0;
+let _wheatBuilt=false;
+function setupWheat(){
+    if(_wheatBuilt)return;
+    _wheatBuilt=true;
+    const stage=$('wheat-stage');
+    const W=stage.clientWidth, H=stage.clientHeight;
+
+    // Slots: fila superior, posición absoluta calculada
+    const N=cycleSteps.length;
+    const slotW=130, slotGap=(W-20-slotW*N)/(N-1);
+    const slotY=70;
+    cycleSteps.forEach((s,i)=>{
+        const slot=document.createElement('div');
+        slot.className='cycle-step slot';
+        slot.dataset.idx=i;
+        slot.style.cssText=`position:absolute;top:${slotY}px;left:${10+i*(slotW+slotGap)}px;`;
+        slot.innerHTML=`<div class="num">${i+1}</div><div class="icon">${s.icon}</div><div class="lab">${s.lab}</div>`;
+        stage.appendChild(slot);
+    });
+
+    // Piezas: posición absoluta abajo, orden aleatorio
+    const pieceW=90;
+    const pieceGap=(W-20-pieceW*N)/(N-1);
+    const pieceY=H-130;
+    const shuffled=[...cycleSteps.map((s,i)=>({...s,idx:i}))].sort(()=>Math.random()-.5);
+    shuffled.forEach((s,visualIdx)=>{
+        const p=document.createElement('div');
+        p.className='drag-piece';
+        p.dataset.idx=s.idx;
+        const homeX=10+visualIdx*(pieceW+pieceGap);
+        const homeY=pieceY;
+        p.dataset.homeX=homeX;
+        p.dataset.homeY=homeY;
+        p.style.cssText=`position:absolute;left:${homeX}px;top:${homeY}px;`;
+        p.innerHTML=`<div class="icon">${s.icon}</div><div class="lab">${s.lab}</div>`;
+        stage.appendChild(p);
+        addDrag(p,stage);
+    });
+}
+
+function addDrag(piece,stage){
+    let dragging=false, ox=0, oy=0, pid=null;
+    piece.style.touchAction='none';
+
+    piece.addEventListener('pointerdown',e=>{
+        if(piece.classList.contains('placed'))return;
+        e.preventDefault();
+        const sr=stage.getBoundingClientRect();
+        const r=piece.getBoundingClientRect();
+        ox=e.clientX-r.left;
+        oy=e.clientY-r.top;
+        piece.classList.add('dragging');
+        dragging=true; pid=e.pointerId;
+        try{piece.setPointerCapture(pid);}catch(_){}
+        beep(600,.05,'square',.04);
+    });
+
+    piece.addEventListener('pointermove',e=>{
+        if(!dragging)return;
+        e.preventDefault();
+        const sr=stage.getBoundingClientRect();
+        piece.style.left=(e.clientX-sr.left-ox)+'px';
+        piece.style.top=(e.clientY-sr.top-oy)+'px';
+    });
+
+    function finish(e){
+        if(!dragging)return;
+        dragging=false;
+        piece.classList.remove('dragging');
+        try{piece.releasePointerCapture(pid);}catch(_){}
+        // detectar slot bajo el cursor
+        piece.style.pointerEvents='none';
+        const el=document.elementFromPoint(e.clientX,e.clientY);
+        piece.style.pointerEvents='';
+        const slot=el?el.closest('.cycle-step.slot'):null;
+        if(slot && !slot.classList.contains('filled') && parseInt(slot.dataset.idx,10)===parseInt(piece.dataset.idx,10)){
+            slot.classList.add('filled');
+            piece.classList.add('placed');
+            beep(800,.12,'sine',.07);
+            placedCount++;
+            spawnConfetti(slot);
+            if(placedCount>=cycleSteps.length){
+                enablePhaseBtn();
+                beep(523,.15,'sine',.07);
+                setTimeout(()=>beep(659,.15,'sine',.07),120);
+                setTimeout(()=>beep(784,.2,'sine',.07),240);
+            }
+        }else{
+            // volver a casa
+            beep(200,.08,'triangle',.04);
+            piece.style.transition='left .25s, top .25s';
+            piece.style.left=piece.dataset.homeX+'px';
+            piece.style.top=piece.dataset.homeY+'px';
+            setTimeout(()=>piece.style.transition='',260);
+        }
+    }
+    piece.addEventListener('pointerup',finish);
+    piece.addEventListener('pointercancel',finish);
+}
+function spawnConfetti(slot){
+    const r=slot.getBoundingClientRect();
+    const sr=$('wheat-stage').getBoundingClientRect();
+    const cx=r.left-sr.left+r.width/2;
+    const cy=r.top-sr.top+r.height/2;
+    for(let i=0;i<14;i++){
+        const p=document.createElement('div');
+        p.className='particle';
+        const colors=['#ffd54f','#ff8a65','#aed581','#4fc3f7'];
+        const sz=4+Math.random()*5;
+        p.style.cssText=`width:${sz}px;height:${sz}px;background:${colors[i%4]};left:${cx}px;top:${cy}px;box-shadow:0 0 8px ${colors[i%4]};`;
+        $('wheat-stage').appendChild(p);
+        const ang=Math.random()*Math.PI*2, sp=2+Math.random()*4;
+        let vx=Math.cos(ang)*sp, vy=Math.sin(ang)*sp, life=1;
+        const tick=()=>{
+            life-=.04; if(life<=0){p.remove();return;}
+            vy+=.2;
+            p.style.left=(parseFloat(p.style.left)+vx)+'px';
+            p.style.top=(parseFloat(p.style.top)+vy)+'px';
+            p.style.opacity=life;
+            requestAnimationFrame(tick);
+        };
+        tick();
+    }
+}
+
+// ===== FASE 3: Juego del gusano =====
+const TARGET=25;
+let score=0, hp=3, level=1;
+let mouseX=-200, mouseY=-200;
+let heldTrigo=null, wormActive=true, gameRunning=false, paused=false;
+let wormX=-200, wormY=-200, wormVX=0, wormVY=0;
+let lastDeposit=0, combo=0, maxCombo=0;
+let best=parseInt(localStorage.getItem('musso_best')||'0',10);
+
+const bag=$('bag'), cursor=$('cursor'), shieldMsg=$('shield-msg');
+const shieldRing=$('shield-ring'), wormCont=$('worm-container');
+const basket=$('basket'), dangerFlash=$('danger-flash');
+
+$('best').innerText=best;
+$('target').innerText=TARGET;
+
+const SEG_COUNT=10;
+const segments=[];
+function buildWorm(){
+    wormCont.innerHTML='';
+    segments.length=0;
+    for(let i=0;i<SEG_COUNT;i++){
+        const s=document.createElement('div');
+        s.className='segment'+(i===0?' head':'');
+        const size=i===0?54:Math.max(20,48-i*3);
+        s.style.width=size+'px'; s.style.height=size+'px';
+        s.style.zIndex=SEG_COUNT-i;
+        if(i===0){
+            const e1=document.createElement('div'); e1.className='eye'; e1.style.left='12px'; e1.style.top='12px';
+            const e2=document.createElement('div'); e2.className='eye'; e2.style.left='32px'; e2.style.top='12px';
+            s.appendChild(e1); s.appendChild(e2);
+        }
+        wormCont.appendChild(s);
+        segments.push({el:s,x:-200,y:-200,size});
+    }
+}
+
+function spawnWheats(){
+    bag.querySelectorAll('.trigo').forEach(t=>t.remove());
+    const W=bag.clientWidth, H=bag.clientHeight;
+    for(let i=0;i<45;i++){
+        const t=document.createElement('div');
+        t.className='trigo';
+        const golden=Math.random()<0.08;
+        t.innerText=golden?'⭐':'🌾';
+        if(golden) t.classList.add('golden');
+        t.dataset.value=golden?3:1;
+        let x,y,tries=0;
+        do{
+            x=Math.random()*(W-60)+10;
+            y=Math.random()*(H-80)+10;
+            tries++;
+        }while(x>W-220 && y>H-140 && tries<10);
+        t.style.left=x+'px'; t.style.top=y+'px';
+        if(!golden) t.style.transform='rotate('+(Math.random()*40-20)+'deg)';
+        const grab=e=>{
+            if(heldTrigo||!gameRunning||paused)return;
+            e.preventDefault();
+            heldTrigo=t;
+            t.classList.add('held');
+            shieldMsg.innerText='🛡️ ESCUDO ACTIVO · CORRE A LA CESTA';
+            shieldMsg.style.color='var(--safe)';
+            shieldRing.classList.add('on');
+            beep(800,.06,'square',.05);
+        };
+        t.addEventListener('mousedown',grab);
+        t.addEventListener('touchstart',e=>{
+            const tch=e.touches[0];
+            const r=bag.getBoundingClientRect();
+            mouseX=tch.clientX-r.left; mouseY=tch.clientY-r.top;
+            grab(e);
+        },{passive:false});
+        bag.appendChild(t);
+    }
+}
+
+function setMouseFromEvent(e){
+    const r=bag.getBoundingClientRect();
+    const p=e.touches?e.touches[0]:e;
+    mouseX=p.clientX-r.left;
+    mouseY=p.clientY-r.top;
+    cursor.style.left=mouseX+'px';
+    cursor.style.top=mouseY+'px';
+}
+function release(){
+    if(!heldTrigo||!gameRunning)return;
+    const W=bag.clientWidth, H=bag.clientHeight;
+    const onBasket=mouseX>W-220 && mouseY>H-140;
+    if(onBasket){
+        const val=parseInt(heldTrigo.dataset.value||'1',10);
+        score+=val;
+        const now=Date.now();
+        if(now-lastDeposit<2500){combo++;}else{combo=0;}
+        if(combo>maxCombo) maxCombo=combo;
+        lastDeposit=now;
+        $('count').innerText=score;
+        floatPts(W-110,H-60,'+'+val+(combo?` 🔥x${combo+1}`:'')+(val>1?` ⭐x${val}`:''));
+        $('basket-fill').style.height=Math.min(100,score/TARGET*100)+'%';
+        basket.classList.add('glow');
+        setTimeout(()=>basket.classList.remove('glow'),250);
+        if(combo>0){
+            const c=$('combo');
+            c.innerText='COMBO x'+(combo+1);
+            c.classList.add('show');
+            clearTimeout(c._t);
+            c._t=setTimeout(()=>c.classList.remove('show'),1800);
+        }
+        beep(500+score*30,.1,'sine',.07);
+        // Nivel = ratio de trigos depositados (1-5). Cuanto más, más difícil.
+        const newLevel=Math.min(5,1+Math.floor(score/(TARGET/5)));
+        if(newLevel!==level){level=newLevel;$('level').innerText=level;flashLevel();updateWormMood();}
+        heldTrigo.remove();
+        if(score>=TARGET){return winGame();}
+    }else{
+        heldTrigo.classList.remove('held');
+        heldTrigo.style.transform='rotate('+(Math.random()*40-20)+'deg)';
+        beep(220,.08,'triangle',.04);
+    }
+    heldTrigo=null;
+    shieldMsg.innerText='¡COGE UN TRIGO PARA PROTEGERTE!';
+    shieldMsg.style.color='#fff';
+    shieldRing.classList.remove('on');
+}
+function updateWormMood(){
+    // Cambia color del gusano según nivel
+    segments.forEach(s=>s.el.classList.toggle('angry',level>=4));
+}
+
+function flashLevel(){
+    const f=document.createElement('div');
+    f.className='float-pts';
+    f.style.left='50%'; f.style.top='50%';
+    f.style.transform='translate(-50%,-50%)';
+    f.style.fontSize='2.2rem';
+    f.style.color=level>=4?'#ff5722':'#fff';
+    f.innerText='NIVEL '+level+(level>=4?' 🔥':'');
+    bag.appendChild(f);
+    setTimeout(()=>f.remove(),1000);
+    beep(700,.15,'square',.06);
+    setTimeout(()=>beep(900,.15,'square',.06),120);
+}
+
+function update(){
+    if(!gameRunning||paused){requestAnimationFrame(update);return;}
+
+    if(heldTrigo){
+        heldTrigo.style.left=(mouseX-22)+'px';
+        heldTrigo.style.top=(mouseY-22)+'px';
+        shieldRing.style.left=mouseX+'px';
+        shieldRing.style.top=mouseY+'px';
+    }
+
+    if(wormActive){
+        const dx=mouseX-wormX, dy=mouseY-wormY;
+        const dist=Math.sqrt(dx*dx+dy*dy)||1;
+        // Dificultad escala con score (no sólo level): muy progresiva
+        const ratio=score/TARGET; // 0..1
+        const baseSpeed=heldTrigo
+            ? (1.6+ratio*1.4)              // si llevas trigo: 1.6 → 3.0
+            : (2.6+ratio*4.5);             // si no:           2.6 → 7.1
+        const accel=0.15+ratio*0.20;       // más reactivo en niveles altos
+        const tvx=(dx/dist)*baseSpeed;
+        const tvy=(dy/dist)*baseSpeed;
+        wormVX+=(tvx-wormVX)*accel;
+        wormVY+=(tvy-wormVY)*accel;
+        wormX+=wormVX;
+        wormY+=wormVY;
+
+        segments[0].x=wormX; segments[0].y=wormY;
+        for(let i=1;i<segments.length;i++){
+            const prev=segments[i-1], cur=segments[i];
+            const ddx=prev.x-cur.x, ddy=prev.y-cur.y;
+            const dd=Math.sqrt(ddx*ddx+ddy*ddy)||1;
+            const target=prev.size*0.55;
+            if(dd>target){
+                const f=(dd-target)/dd;
+                cur.x+=ddx*f; cur.y+=ddy*f;
+            }
+        }
+        segments.forEach(s=>{
+            s.el.style.left=s.x+'px';
+            s.el.style.top=s.y+'px';
+        });
+        const ang=Math.atan2(wormVY,wormVX)*180/Math.PI;
+        segments[0].el.style.transform=`translate(-50%,-50%) rotate(${ang+90}deg)`;
+
+        const dangerRange=120+ratio*40;
+        const danger=dist<dangerRange && !heldTrigo;
+        cursor.classList.toggle('danger',danger);
+        dangerFlash.classList.toggle('on',danger);
+
+        if(dist<22 && !heldTrigo) hitPlayer();
+    }
+    requestAnimationFrame(update);
+}
+
+function hitPlayer(){
+    hp--;
+    combo=0;
+    updateHearts(true);
+    wormActive=false;
+    bag.classList.add('shake');
+    segments.forEach(s=>s.el.style.opacity=0);
+    dangerFlash.classList.remove('on');
+    cursor.classList.remove('danger');
+    shieldMsg.innerText='💥 ¡MORDISCO! REGENERANDO...';
+    shieldMsg.style.color='var(--danger)';
+    spawnParticles(wormX,wormY,'#558b2f',24);
+    spawnParticles(wormX,wormY,'#ff1744',12);
+    beep(110,.4,'sawtooth',.1);
+
+    setTimeout(()=>{
+        bag.classList.remove('shake');
+        const W=bag.clientWidth, H=bag.clientHeight;
+        const corners=[[-80,-80],[W+80,-80],[-80,H+80]];
+        const c=corners[Math.floor(Math.random()*corners.length)];
+        wormX=c[0]; wormY=c[1]; wormVX=0; wormVY=0;
+        segments.forEach(s=>{s.x=wormX;s.y=wormY;s.el.style.opacity=1;});
+        if(hp>0){
+            wormActive=true;
+            shieldMsg.innerText='¡COGE UN TRIGO PARA PROTEGERTE!';
+            shieldMsg.style.color='#fff';
+        }
+    },2000);
+}
+function updateHearts(dmg){
+    if(hp<=2){const h=$('h3');h.classList.add('lost');if(dmg&&hp===2)h.classList.add('dmg');}
+    if(hp<=1){const h=$('h2');h.classList.add('lost');if(dmg&&hp===1)h.classList.add('dmg');}
+    if(hp<=0){$('h1').classList.add('lost','dmg');loseGame();}
+}
+function floatPts(x,y,txt){
+    const f=document.createElement('div');
+    f.className='float-pts'; f.innerText=txt;
+    f.style.left=x+'px'; f.style.top=y+'px';
+    bag.appendChild(f);
+    setTimeout(()=>f.remove(),1000);
+}
+function spawnParticles(x,y,color,n=10){
+    for(let i=0;i<n;i++){
+        const p=document.createElement('div');
+        p.className='particle';
+        const sz=4+Math.random()*5;
+        p.style.cssText=`width:${sz}px;height:${sz}px;background:${color};left:${x}px;top:${y}px;box-shadow:0 0 8px ${color};`;
+        bag.appendChild(p);
+        const ang=Math.random()*Math.PI*2, sp=2+Math.random()*4;
+        let vx=Math.cos(ang)*sp, vy=Math.sin(ang)*sp, life=1;
+        const tick=()=>{
+            life-=.04; if(life<=0){p.remove();return;}
+            vy+=.2;
+            p.style.left=(parseFloat(p.style.left)+vx)+'px';
+            p.style.top=(parseFloat(p.style.top)+vy)+'px';
+            p.style.opacity=life;
+            requestAnimationFrame(tick);
+        };
+        tick();
+    }
+}
+function saveBest(){
+    if(score>best){best=score;localStorage.setItem('musso_best',best);$('best').innerText=best;return true;}
+    return false;
+}
+function winGame(){
+    wormActive=false; gameRunning=false;
+    const newRecord=saveBest();
+    $('ov-title').innerText='¡COSECHA SALVADA!';
+    $('ov-title').className='win';
+    $('ov-msg').innerText='Harina de primera calidad en camino al molino 🌾';
+    $('ov-stat').innerHTML=`Vidas: ${'❤️'.repeat(hp)} · Combo máx: <b>x${maxCombo+1}</b> · Nivel: <b>${level}</b>`+(newRecord?'<br>🏆 ¡NUEVO RÉCORD!':'');
+    $('overlay').classList.add('show');
+    [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,'sine',.08),i*140));
+}
+function loseGame(){
+    wormActive=false; gameRunning=false;
+    saveBest();
+    $('ov-title').innerText='GAME OVER';
+    $('ov-title').className='lose';
+    $('ov-msg').innerText='El gusano ha devorado la cosecha 🐛';
+    $('ov-stat').innerHTML=`Trigos: <b>${score} / ${TARGET}</b> · Combo máx: <b>x${maxCombo+1}</b>`;
+    $('overlay').classList.add('show');
+    [400,300,200,150].forEach((f,i)=>setTimeout(()=>beep(f,.25,'sawtooth',.08),i*180));
+}
+
+// ===== Pausa =====
+function setPause(p){
+    if(!gameRunning)return;
+    paused=p;
+    $('pause-overlay').classList.toggle('show',p);
+    $('pause-btn').innerText=p?'▶️':'⏸️';
+}
+$('pause-btn').onclick=()=>setPause(!paused);
+$('resume-btn').onclick=()=>setPause(false);
+document.addEventListener('keydown',e=>{
+    if(e.key==='p'||e.key==='P'||e.key==='Escape') setPause(!paused);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&gameRunning)setPause(true);});
+
+bag.addEventListener('mousemove',setMouseFromEvent);
+bag.addEventListener('touchmove',e=>{e.preventDefault();setMouseFromEvent(e);},{passive:false});
+bag.addEventListener('touchstart',setMouseFromEvent,{passive:false});
+window.addEventListener('mouseup',release);
+window.addEventListener('touchend',release);
+
+// ===== Orquestación de fases =====
+function gotoMill(){
+    document.body.className='phase-mill';
+    $('subtitle').innerText='· FASE 1 · LOS MOLINOS ·';
+    $('mill-stage').classList.remove('hidden');
+    $('wheat-stage').classList.add('hidden');
+    $('bag').classList.add('hidden');
+    $('hud').classList.add('hidden');
+    $('shield-msg').classList.add('hidden');
+    $('pause-btn').classList.add('hidden');
+    setupMill();
+    showPhaseIntro('FASE 1 / 3','Los Molinos','Haz click en los <b>3 puntos amarillos</b> para descubrir las partes del molino. Y haz click en el molino para hacer girar las aspas. Cuando hayas visto las 3 partes, podrás pasar a la siguiente fase.','¡A EXPLORAR!','SIGUIENTE FASE →',gotoWheat);
+}
+function gotoWheat(){
+    document.body.className='phase-wheat';
+    $('subtitle').innerText='· FASE 2 · EL CICLO DEL TRIGO ·';
+    $('mill-stage').classList.add('hidden');
+    $('wheat-stage').classList.remove('hidden');
+    $('bag').classList.add('hidden');
+    setupWheat();
+    showPhaseIntro('FASE 2 / 3','El Ciclo del Trigo','Arrastra cada etapa a su <b>casilla numerada</b> en el orden correcto: del grano al pan 🍞 Cuando completes el ciclo, podrás pasar al juego.','¡A ORDENAR!','EMPEZAR JUEGO →',gotoGame);
+}
+function gotoGame(){
+    document.body.className='';
+    $('subtitle').innerText='· FASE 3 · EL GUSANO ACECHADOR ·';
+    $('mill-stage').classList.add('hidden');
+    $('wheat-stage').classList.add('hidden');
+    $('bag').classList.remove('hidden');
+    $('hud').classList.remove('hidden');
+    $('shield-msg').classList.remove('hidden');
+    $('pause-btn').classList.remove('hidden');
+    buildWorm();
+    spawnWheats();
+    wormX=-100; wormY=-100;
+    segments.forEach(s=>{s.x=wormX;s.y=wormY;});
+    gameRunning=true;
+    requestAnimationFrame(update);
+    try{getAC().resume();}catch(e){}
+}
+
+$('start-btn').onclick=()=>{
+    $('start-overlay').classList.remove('show');
+    try{getAC().resume();}catch(e){}
+    gotoMill();
+};
+</script>
+</body>
+</html>

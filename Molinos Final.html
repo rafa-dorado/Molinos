@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Los Códigos del Molinero</title>
+<style>
+  :root{
+    --gold:#f4c95d; --gold2:#e8a93a; --brown:#5a3a1b; --brown2:#3a2410;
+    --wheat:#f5e6b3; --cream:#fff8e7; --green:#7fb069; --red:#d64545;
+    --shadow: 0 20px 50px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:'Georgia',serif;color:#2a1b08;overflow:hidden}
+  body{
+    background:
+      radial-gradient(ellipse at 50% 100%, #6b8e3d 0%, #4a6b2a 40%, transparent 70%),
+      linear-gradient(to bottom, #ffd97a 0%, #ffb347 35%, #ff8c5a 60%, #c97744 85%, #5a3a1b 100%);
+    position:relative;
+  }
+  .sun{position:absolute;top:8%;left:50%;transform:translateX(-50%);width:160px;height:160px;border-radius:50%;
+    background:radial-gradient(circle,#fffacd 0%,#ffe066 40%,#ffb347 70%,transparent 80%);filter:blur(2px);
+    animation:glow 4s ease-in-out infinite alternate;}
+  @keyframes glow{from{opacity:.7;transform:translateX(-50%) scale(1)}to{opacity:1;transform:translateX(-50%) scale(1.08)}}
+  .cloud{position:absolute;background:#fff;border-radius:50px;opacity:.85;filter:blur(1px);animation:drift linear infinite}
+  .cloud::before,.cloud::after{content:'';position:absolute;background:#fff;border-radius:50%}
+  .c1{top:15%;width:120px;height:32px;animation-duration:60s}
+  .c1::before{width:50px;height:50px;top:-22px;left:15px}
+  .c1::after{width:70px;height:70px;top:-35px;left:50px}
+  .c2{top:25%;width:90px;height:24px;animation-duration:80s;animation-delay:-20s;opacity:.7}
+  .c2::before{width:40px;height:40px;top:-18px;left:10px}
+  .c2::after{width:55px;height:55px;top:-28px;left:35px}
+  @keyframes drift{from{left:-200px}to{left:110%}}
+  .hill{position:absolute;bottom:0;border-radius:50% 50% 0 0;background:linear-gradient(to top,#3a5a1f,#6b8e3d)}
+  .h1{left:-5%;width:60%;height:30vh;opacity:.9}
+  .h2{right:-5%;width:55%;height:25vh;opacity:.85}
+  .mill{position:absolute;bottom:0;z-index:1}
+  .mill .tower{width:80px;height:160px;margin:0 auto;
+    background:linear-gradient(to right,#8a6238 0%,#c9a26b 50%,#6b4423 100%);
+    clip-path:polygon(25% 0,75% 0,100% 100%,0 100%);border-radius:6px 6px 0 0;position:relative;}
+  .mill .tower::after{content:'';position:absolute;top:30%;left:30%;width:40%;height:20%;background:#3a2410;border-radius:4px;}
+  .mill .roof{width:50px;height:25px;margin:0 auto -5px;background:#5a3a1b;clip-path:polygon(0 100%,50% 0,100% 100%);}
+  .mill .blades{position:absolute;top:5px;left:50%;transform:translateX(-50%);width:140px;height:140px;animation:spin 8s linear infinite;}
+  .mill .blade{position:absolute;top:50%;left:50%;width:14px;height:65px;
+    background:linear-gradient(to bottom,#fff8e7,#d4b896);border:2px solid #5a3a1b;border-radius:4px;transform-origin:bottom center;}
+  .mill .blade:nth-child(1){transform:translate(-50%,-100%) rotate(0deg)}
+  .mill .blade:nth-child(2){transform:translate(-50%,-100%) rotate(90deg)}
+  .mill .blade:nth-child(3){transform:translate(-50%,-100%) rotate(180deg)}
+  .mill .blade:nth-child(4){transform:translate(-50%,-100%) rotate(270deg)}
+  .mill .hub{position:absolute;top:50%;left:50%;width:18px;height:18px;transform:translate(-50%,-50%);
+    background:radial-gradient(circle,#3a2410,#000);border-radius:50%;}
+  @keyframes spin{to{transform:translateX(-50%) rotate(360deg)}}
+  .m-left{left:5%;transform:scale(.85)} .m-right{right:5%;transform:scale(1.1)} .m-far{left:30%;transform:scale(.55);opacity:.7;bottom:-10px}
+  .field{position:absolute;bottom:0;left:0;right:0;height:80px;
+    background:linear-gradient(to top,#8b6914,#d4a017 60%,transparent);z-index:2;}
+  .field::before{content:'';position:absolute;inset:0;
+    background-image:repeating-linear-gradient(90deg,transparent 0 8px,rgba(90,58,27,.3) 8px 9px);}
+
+  /* Main UI */
+  .stage{position:relative;z-index:10;height:100%;display:flex;align-items:center;justify-content:center;padding:16px;}
+  .panel{width:min(560px,95vw);max-height:96vh;overflow-y:auto;
+    background:linear-gradient(160deg,#fff8e7,#f5e6b3);
+    border:4px solid var(--brown);border-radius:20px;
+    box-shadow:var(--shadow),inset 0 0 30px rgba(212,160,23,.15);
+    padding:22px 26px;position:relative;scrollbar-width:none;}
+  .panel::-webkit-scrollbar{display:none}
+  .panel::before{content:'';position:absolute;inset:6px;border:2px dashed rgba(90,58,27,.3);border-radius:14px;pointer-events:none;}
+
+  h1{margin:0 0 4px;text-align:center;font-size:26px;color:var(--brown2);text-shadow:1px 1px 0 var(--gold);letter-spacing:.5px;}
+  .sub{text-align:center;margin:0 0 14px;color:#6b4423;font-style:italic;font-size:13px}
+
+  /* Score banner */
+  .score-banner{
+    display:flex;justify-content:space-between;align-items:center;
+    background:linear-gradient(135deg,var(--brown2),var(--brown));
+    border:2px solid var(--gold);border-radius:12px;padding:8px 16px;
+    margin-bottom:12px;color:var(--gold);font-family:Arial;font-weight:bold;font-size:13px;
+  }
+  .score-banner span{font-size:16px;color:#fff}
+
+  .pills{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
+  .pill{width:30px;height:30px;border-radius:50%;background:#d9c9a3;border:2px solid var(--brown);
+    display:flex;align-items:center;justify-content:center;font-weight:bold;color:var(--brown);font-size:13px;font-family:Arial;transition:all .3s;}
+  .pill.done{background:var(--green);color:#fff;transform:scale(1.05)}
+  .pill.current{background:var(--gold);box-shadow:0 0 15px var(--gold2);animation:pulse 1.5s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 25px var(--gold2)}}
+
+  .timer-wrap{margin:10px 0 14px}
+  .timer-bar{height:12px;background:#d9c9a3;border:2px solid var(--brown);border-radius:10px;overflow:hidden;}
+  .timer-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--gold),var(--red));width:100%;transition:width 1s linear;}
+  .timer-text{text-align:center;font-weight:bold;color:var(--brown2);font-size:13px;margin-top:3px;font-family:Arial}
+  .timer-text.low{color:var(--red);animation:shake .4s infinite}
+  @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
+  .problem{background:rgba(255,255,255,.6);border:2px solid var(--gold2);border-radius:12px;
+    padding:16px;margin-bottom:14px;font-size:16px;line-height:1.5;}
+  .problem .icon{font-size:28px;display:block;text-align:center;margin-bottom:6px}
+
+  .row{display:flex;gap:10px}
+  input[type=number]{flex:1;padding:12px 14px;font-size:18px;border:3px solid var(--brown);border-radius:10px;
+    background:#fff;color:var(--brown2);font-family:Arial;font-weight:bold;outline:none;text-align:center;}
+  input[type=number]:focus{border-color:var(--gold2);box-shadow:0 0 10px rgba(232,169,58,.5)}
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+  button{cursor:pointer;border:none;font-family:inherit;font-weight:bold;border-radius:10px;padding:12px 20px;font-size:16px;transition:transform .15s,box-shadow .15s;}
+  button:hover{transform:translateY(-2px)}
+  button:active{transform:translateY(0)}
+  .btn-primary{background:linear-gradient(180deg,var(--gold),var(--gold2));color:var(--brown2);border:3px solid var(--brown);box-shadow:0 4px 0 var(--brown);}
+  .btn-primary:hover{box-shadow:0 6px 0 var(--brown)}
+  .btn-big{width:100%;padding:16px;font-size:19px;margin-top:8px}
+  .btn-secondary{background:linear-gradient(180deg,#e0d0a0,#c8b880);color:var(--brown2);border:2px solid var(--brown);box-shadow:0 3px 0 var(--brown);font-size:14px;padding:10px 18px;}
+
+  .feedback{margin-top:10px;padding:10px;border-radius:10px;text-align:center;font-weight:bold;font-size:14px;display:none;}
+  .feedback.ok{display:block;background:#d4edda;color:#155724;border:2px solid var(--green)}
+  .feedback.err{display:block;background:#f8d7da;color:#721c24;border:2px solid var(--red)}
+
+  .center{text-align:center}
+  .code-box{display:inline-block;margin:6px;padding:12px 18px;
+    background:linear-gradient(180deg,var(--brown),var(--brown2));color:var(--gold);
+    font-family:'Courier New',monospace;font-size:20px;font-weight:bold;
+    border:3px solid var(--gold2);border-radius:8px;letter-spacing:3px;box-shadow:0 4px 12px rgba(0,0,0,.3);}
+  .hide{display:none!important}
+  .fade{animation:fadein .4s ease}
+  @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* Points popup */
+  .pts-pop{position:fixed;pointer-events:none;font-family:Arial;font-weight:900;font-size:1.8rem;
+    color:var(--gold2);text-shadow:0 2px 6px rgba(0,0,0,.5);z-index:999;
+    animation:ptsAnim .9s ease-out forwards;}
+  @keyframes ptsAnim{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-60px) scale(1.5)}}
+
+  /* ===== FASE 2: El Código de las Aspas ===== */
+  .p2-hud{display:flex;justify-content:space-around;gap:8px;margin:6px 0;flex-wrap:wrap}
+  .p2-hud-item{background:linear-gradient(135deg,var(--brown),var(--brown2));color:var(--gold);
+    padding:6px 12px;border-radius:12px;font-weight:bold;font-size:.88rem;
+    border:2px solid var(--gold);box-shadow:0 4px 10px rgba(0,0,0,.3);font-family:Arial;}
+  .mill-arena{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0;}
+  .mill-svg-wrap{position:relative;width:210px;height:210px;}
+  .mill-svg-wrap svg{width:100%;height:100%}
+  .blade-pad{position:absolute;width:68px;height:68px;border-radius:50%;cursor:pointer;
+    border:4px solid rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;
+    font-size:1.5rem;transition:filter .12s,box-shadow .12s;
+    box-shadow:0 4px 14px rgba(0,0,0,.35);user-select:none;}
+  .blade-pad:hover{filter:brightness(1.18)}
+  .blade-pad.lit{filter:brightness(2) saturate(1.7);box-shadow:0 0 30px 10px rgba(255,255,255,.75);}
+  .blade-pad.wrong{animation:wrongShake .35s ease}
+  @keyframes wrongShake{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 8px))}75%{transform:translateX(calc(-50% + 8px))}}
+  .bp-top   {top:8px;   left:50%;transform:translateX(-50%)}
+  .bp-right {top:50%;  right:8px; transform:translateY(-50%)}
+  .bp-bottom{bottom:8px;left:50%;transform:translateX(-50%)}
+  .bp-left  {top:50%;  left:8px;  transform:translateY(-50%)}
+  .mill-hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:40px;height:40px;border-radius:50%;
+    background:radial-gradient(circle,#5a3a1b,#1a0a04);border:3px solid var(--gold);
+    display:flex;align-items:center;justify-content:center;font-size:1rem;
+    box-shadow:0 0 12px rgba(0,0,0,.6);z-index:10;}
+  .p2-status{font-size:.95rem;font-weight:bold;color:var(--brown2);text-align:center;min-height:24px;letter-spacing:.3px;}
+  .p2-status.watching{color:#1a6b1a}
+  .p2-status.your-turn{color:#8b3a00;animation:pulse 1s infinite}
+  .p2-status.correct{color:#1a6b1a}
+  .p2-status.wrong{color:var(--red)}
+  .p2-lives{display:flex;gap:6px;justify-content:center;margin:3px 0}
+  .heart{font-size:1.2rem;transition:all .3s}
+  .heart.lost{opacity:.2;filter:grayscale(1)}
+  .color-0{background:#e84040;color:#fff;border-color:#a01010}
+  .color-1{background:#3aaa3a;color:#fff;border-color:#1a6b1a}
+  .color-2{background:#3a8ae8;color:#fff;border-color:#1a4aa0}
+  .color-3{background:#f4c93a;color:#5a3a1b;border-color:#b8860b}
+
+  /* Final screen extras */
+  .score-final{
+    background:linear-gradient(135deg,var(--brown2),var(--brown));
+    border:3px solid var(--gold);border-radius:16px;padding:16px;margin:14px 0;
+    display:flex;justify-content:space-around;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .score-final .sf-item{text-align:center;color:var(--gold);}
+  .score-final .sf-val{font-size:2rem;font-weight:bold;font-family:Arial;display:block;color:#fff;}
+  .score-final .sf-lbl{font-size:.75rem;opacity:.8;letter-spacing:.5px;}
+  .record-badge{
+    display:inline-block;background:linear-gradient(135deg,#ffd700,#ff8c00);
+    color:#3a2410;font-weight:bold;font-size:.85rem;padding:4px 12px;border-radius:20px;
+    margin:4px 0;animation:pulse 1.5s infinite;
+  }
+  .btn-row{display:flex;gap:10px;margin-top:10px;}
+  .btn-row button{flex:1}
+</style>
+</head>
+<body>
+
+<div class="sun"></div>
+<div class="cloud c1"></div>
+<div class="cloud c2"></div>
+<div class="hill h1"></div>
+<div class="hill h2"></div>
+<div class="mill m-far"><div class="roof"></div><div class="tower"></div>
+  <div class="blades"><div class="blade"></div><div class="blade"></div><div class="blade"></div><div class="blade"></div><div class="hub"></div></div></div>
+<div class="mill m-left"><div class="roof"></div><div class="tower"></div>
+  <div class="blades"><div class="blade"></div><div class="blade"></div><div class="blade"></div><div class="blade"></div><div class="hub"></div></div></div>
+<div class="mill m-right"><div class="roof"></div><div class="tower"></div>
+  <div class="blades"><div class="blade"></div><div class="blade"></div><div class="blade"></div><div class="blade"></div><div class="hub"></div></div></div>
+<div class="field"></div>
+
+<div class="stage">
+  <div class="panel">
+
+    <!-- START SCREEN -->
+    <div id="start">
+      <h1>🌾 Los Códigos del Molinero 🌾</h1>
+      <p class="sub">Resuelve enigmas, descifra combinaciones y bate tu récord</p>
+      <div class="problem">
+        <span class="icon">⚙️</span>
+        <p style="margin:0"><b>Fase 1:</b> 5 problemas matemáticos, 1 minuto cada uno.<br>
+        <b>Fase 2:</b> El Código de las Aspas — memoriza y repite secuencias cada vez más largas.<br>
+        ¡Cuanto más rápido respondas, más <b>puntos</b> consigues! 🏆</p>
+      </div>
+      <div id="start-record" class="hide" style="text-align:center;margin-bottom:6px"></div>
+      <button class="btn-primary btn-big" onclick="start()">▶ Empezar aventura</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game" class="hide">
+      <h1>🌾 Códigos del Molinero 🌾</h1>
+      <div class="score-banner">
+        <div>⭐ Puntos <span id="g-pts">0</span></div>
+        <div>🏆 Récord <span id="g-rec">0</span></div>
+        <div>🔥 Racha <span id="g-streak">0</span></div>
+      </div>
+      <div class="pills" id="pills"></div>
+      <div class="timer-wrap">
+        <div class="timer-bar"><div class="timer-fill" id="bar"></div></div>
+        <div class="timer-text" id="time">60s</div>
+      </div>
+      <div class="problem fade" id="prob"></div>
+      <div class="row">
+        <input type="number" id="ans" placeholder="Tu respuesta" autocomplete="off"/>
+        <button class="btn-primary" onclick="check()">✔</button>
+      </div>
+      <div class="feedback" id="fb"></div>
+    </div>
+
+    <!-- TIMEOUT -->
+    <div id="timeout" class="hide center">
+      <h1>⏰ ¡Se acabó el tiempo!</h1>
+      <div class="problem"><span class="icon">😵</span><p style="margin:0">Las aspas del molino dejaron de girar a tiempo... Vuelve a intentarlo.</p></div>
+      <button class="btn-primary btn-big" onclick="start()">🔄 Empezar de nuevo</button>
+    </div>
+
+    <!-- WIN PHASE 1 -->
+    <div id="win" class="hide center">
+      <h1>🏆 ¡Fase 1 superada!</h1>
+      <p class="sub">El molinero te entrega las cinco combinaciones secretas:</p>
+      <div>
+        <div class="code-box">07-14-23-31-42</div>
+        <div class="code-box">03-19-25-36-48</div>
+        <div class="code-box">11-18-27-33-45</div>
+        <div class="code-box">05-12-29-37-44</div>
+        <div class="code-box">09-16-22-34-41</div>
+      </div>
+      <p class="sub" style="margin-top:12px">Usa los códigos para desbloquear la <b>Fase 2</b>…</p>
+      <button class="btn-primary btn-big" onclick="phase2Intro()">🔓 Acceder a la Fase 2</button>
+    </div>
+
+    <!-- PHASE 2 INTRO -->
+    <div id="p2intro" class="hide center">
+      <h1>🌀 Fase 2: El Código de las Aspas 🌀</h1>
+      <div class="problem">
+        <span class="icon">⚙️</span>
+        <p style="margin:0">
+          El molino iluminará sus aspas en una <b>secuencia secreta</b>.<br>
+          ¡Repítela exactamente! La secuencia crece cada ronda.<br>
+          Tienes <b>3 vidas</b>. Supera <b>7 rondas</b> para ganar.<br>
+          Cada ronda correcta suma <b>puntos extra</b> a tu marcador.
+        </p>
+      </div>
+      <button class="btn-primary btn-big" onclick="startP2()">🌀 ¡Girar las aspas!</button>
+    </div>
+
+    <!-- PHASE 2 GAME -->
+    <div id="p2game" class="hide">
+      <h1 style="font-size:21px;margin-bottom:2px">🌀 El Código de las Aspas 🌀</h1>
+      <div class="score-banner" style="margin-bottom:6px">
+        <div>⭐ Puntos <span id="p2-pts-disp">0</span></div>
+        <div>🏆 Récord <span id="p2-rec-disp">0</span></div>
+      </div>
+      <div class="p2-hud">
+        <div class="p2-hud-item">🎯 Ronda <span id="p2round">1</span><span id="p2round-suffix">/7</span></div>
+        <div class="p2-hud-item">🔥 Racha: <span id="p2streak">0</span></div>
+        <div class="p2-hud-item" id="p2-inf-badge" style="display:none;background:linear-gradient(135deg,#8b0000,#c00);border-color:#ff6060;color:#fff">♾️ ∞ MODO INFINITO</div>
+      </div>
+      <div class="p2-lives" id="p2lives">
+        <span class="heart" id="h0">❤️</span>
+        <span class="heart" id="h1">❤️</span>
+        <span class="heart" id="h2">❤️</span>
+      </div>
+      <div class="p2-status" id="p2status">Observa la secuencia...</div>
+      <div class="mill-arena">
+        <div class="mill-svg-wrap">
+          <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" style="position:absolute;top:0;left:0;pointer-events:none;opacity:.2">
+            <line x1="110" y1="10" x2="110" y2="210" stroke="#5a3a1b" stroke-width="4"/>
+            <line x1="10" y1="110" x2="210" y2="110" stroke="#5a3a1b" stroke-width="4"/>
+            <circle cx="110" cy="110" r="72" fill="none" stroke="#5a3a1b" stroke-width="2" stroke-dasharray="6 4"/>
+          </svg>
+          <div class="blade-pad color-0 bp-top"    id="pad0" onclick="padClick(0)">🌾</div>
+          <div class="blade-pad color-1 bp-right"  id="pad1" onclick="padClick(1)">⭐</div>
+          <div class="blade-pad color-2 bp-bottom" id="pad2" onclick="padClick(2)">💧</div>
+          <div class="blade-pad color-3 bp-left"   id="pad3" onclick="padClick(3)">🔥</div>
+          <div class="mill-hub" id="p2hub">⚙️</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 2 LOSE -->
+    <div id="p2lose" class="hide center">
+      <h1>💥 ¡Las aspas se pararon!</h1>
+      <div class="problem"><span class="icon">😵</span><p style="margin:0" id="p2losemsg">La secuencia te venció.</p></div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="p2s.infinite?startInfinite():startP2()">🔄 Reintentar</button>
+        <button class="btn-secondary" onclick="show('final')">🏆 Ver resultados</button>
+        <button class="btn-secondary" onclick="start()">🏠 Inicio</button>
+      </div>
+    </div>
+
+    <!-- FINAL WIN -->
+    <div id="final" class="hide center">
+      <h1>🏆🏆 ¡VICTORIA TOTAL! 🏆🏆</h1>
+      <p class="sub">El molinero te entrega las <b>4 contraseñas maestras</b>:</p>
+      <div>
+        <div class="code-box">956748</div>
+        <div class="code-box">720416</div>
+        <div class="code-box">610120</div>
+        <div class="code-box">000100</div>
+      </div>
+      <div class="score-final">
+        <div class="sf-item"><span class="sf-val" id="fin-score">0</span><span class="sf-lbl">PUNTOS ESTA PARTIDA</span></div>
+        <div class="sf-item"><span class="sf-val" id="fin-record">0</span><span class="sf-lbl">RÉCORD TOTAL</span></div>
+        <div class="sf-item"><span class="sf-val" id="fin-games">0</span><span class="sf-lbl">PARTIDAS GANADAS</span></div>
+      </div>
+      <div id="fin-newrecord" class="hide"><span class="record-badge">🎉 ¡NUEVO RÉCORD! 🎉</span></div>
+      <p class="sub" style="margin-top:6px" id="fin-msg"></p>
+      <div class="problem" style="background:rgba(139,0,0,.08);border-color:#c00;margin:8px 0 4px">
+        <span class="icon" style="font-size:22px">♾️</span>
+        <p style="margin:0;font-size:14px">¿Te atreves con el <b>Modo Infinito</b>? La secuencia no termina nunca.<br>
+        Acumula puntos hasta que te quedes sin vidas. <b>¡El récord te espera!</b></p>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary btn-big" onclick="startInfinite()" style="font-size:15px;background:linear-gradient(180deg,#e84040,#a01010);border-color:#6a0000;box-shadow:0 4px 0 #3a0000">♾️ Modo Infinito</button>
+        <button class="btn-secondary btn-big" onclick="start()" style="font-size:15px">🔁 Jugar de nuevo</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// BANCO DE PROBLEMAS — nivel más exigente
+// =====================================================================
+const BANK = [
+  // Slot 0 — fracciones y decimales
+  [
+    {icon:'🌾',q:'Un saco tiene <b>3/4</b> de kg de trigo. ¿Cuántos kg tienen <b>12 sacos</b> iguales?', a:9},
+    {icon:'🌾',q:'El molino procesa <b>2,5 kg</b> de trigo por minuto. ¿Cuántos kg en <b>8 minutos</b>?', a:20},
+    {icon:'🌾',q:'Hay <b>5/8</b> del saco lleno. Si el saco completo pesa <b>24 kg</b>, ¿cuánto hay dentro?', a:15},
+    {icon:'🌾',q:'Un granjero tiene <b>7,2 kg</b> de trigo y llena sacos de <b>0,9 kg</b>. ¿Cuántos sacos llena?', a:8},
+    {icon:'🌾',q:'De <b>3/5</b> de cosecha se obtienen <b>36 kg</b>. ¿Cuánto pesa la cosecha <b>entera</b>?', a:60},
+  ],
+  // Slot 1 — porcentajes
+  [
+    {icon:'🌀',q:'El molino gana <b>240 €</b> este mes. El mes pasado ganó <b>200 €</b>. ¿Qué <b>% de aumento</b>?', a:20},
+    {icon:'🌀',q:'De <b>80 kg</b> de trigo, el <b>15%</b> se desperdicia. ¿Cuántos kg quedan útiles?', a:68},
+    {icon:'🌀',q:'El molinero rebaja el precio un <b>25%</b>. Si valía <b>60 €</b>, ¿cuánto cuesta ahora?', a:45},
+    {icon:'🌀',q:'Se vende el <b>40%</b> de <b>150 kg</b> de harina. ¿Cuántos kg se han vendido?', a:60},
+    {icon:'🌀',q:'La producción sube un <b>30%</b> desde <b>70 kg</b>. ¿Cuántos kg produce ahora?', a:91},
+  ],
+  // Slot 2 — proporcionalidad y regla de tres
+  [
+    {icon:'⚖️',q:'Si <b>4 molineros</b> muelen <b>96 kg</b> en un día, ¿cuánto muelen <b>7 molineros</b>?', a:168},
+    {icon:'⚖️',q:'En <b>6 horas</b> se muelen <b>54 kg</b>. ¿Cuántas horas para moler <b>81 kg</b>?', a:9},
+    {icon:'⚖️',q:'Con <b>3 kg</b> de trigo se hacen <b>2 kg</b> de harina. ¿Cuánta harina con <b>45 kg</b> de trigo?', a:30},
+    {icon:'⚖️',q:'Si <b>5 sacos</b> llenan el carro en <b>2 viajes</b>, ¿cuántos viajes para <b>35 sacos</b>?', a:14},
+    {icon:'⚖️',q:'<b>8 aspas</b> generan <b>560 W</b>. ¿Cuántos vatios generan <b>5 aspas</b>?', a:350},
+  ],
+  // Slot 3 — geometría y medidas
+  [
+    {icon:'🏠',q:'El campo tiene forma de triángulo con base <b>14 m</b> y altura <b>10 m</b>. ¿Cuál es su <b>área</b>?', a:70},
+    {icon:'🏠',q:'Una era circular tiene <b>7 m</b> de radio. ¿Cuál es su <b>área</b> aproximada? (π ≈ 3)', a:147},
+    {icon:'🏠',q:'Un depósito cúbico de <b>4 m</b> de lado. ¿Cuál es su <b>volumen</b> en m³?', a:64},
+    {icon:'🏠',q:'El molino tiene una torre de <b>12 m</b> de alto. Su sombra mide <b>9 m</b>. ¿Cuánto mide la sombra de un árbol de <b>8 m</b>?', a:6},
+    {icon:'🏠',q:'Un camino rectangular mide <b>200 m × 4 m</b>. ¿Cuántos m² hay que asfaltar?', a:800},
+  ],
+  // Slot 4 — álgebra básica y lógica
+  [
+    {icon:'💰',q:'El molinero cobra <b>x €</b> por kg. Con <b>8 kg</b> cobra <b>56 €</b>. ¿Cuánto cobra con <b>15 kg</b>?', a:105},
+    {icon:'💰',q:'Tres hermanos reparten <b>180 €</b> en proporción <b>2:3:4</b>. ¿Cuánto recibe el que más cobra?', a:80},
+    {icon:'💰',q:'Un pan vale <b>1,20 €</b>. Con <b>15 €</b> compro panes y me sobran <b>0,60 €</b>. ¿Cuántos panes compré?', a:12},
+    {icon:'💰',q:'El molinero duplica su producción cada año. Hoy tiene <b>25 kg</b>. ¿Cuántos tendrá en <b>3 años</b>?', a:200},
+    {icon:'💰',q:'Si gasto <b>2/3</b> de mis ahorros y me quedan <b>40 €</b>, ¿cuánto tenía al principio?', a:120},
+  ],
+];
+
+// =====================================================================
+// GLOBAL STATE
+// =====================================================================
+const TIME = 60;
+let idx=0, current=null, timerId=null, remaining=TIME;
+let used = [0,0,0,0,0];
+
+// Persistent score state (session memory — resets on page reload)
+let G = {
+  pts: 0,          // puntos partida actual
+  record: 0,       // récord histórico (sesión)
+  gamesWon: 0,     // partidas completadas
+  streak: 0,       // racha de aciertos consecutivos
+  p1pts: 0,        // puntos acumulados en fase 1
+};
+
+const $ = id => document.getElementById(id);
+
+function show(id){
+  ['start','game','timeout','win','p2intro','p2game','p2lose','final'].forEach(s=>$(s).classList.add('hide'));
+  $(id).classList.remove('hide');
+}
+
+function updateScoreBanner(){
+  const gs = $('g-pts'), gr = $('g-rec'), gst = $('g-streak');
+  if(gs) gs.textContent = G.pts;
+  if(gr) gr.textContent = G.record;
+  if(gst) gst.textContent = G.streak;
+}
+
+function addPoints(n, x, y){
+  G.pts += n;
+  if(G.pts > G.record) G.record = G.pts;
+  updateScoreBanner();
+  // floating popup
+  const el = document.createElement('div');
+  el.className = 'pts-pop';
+  el.textContent = '+' + n + ' pts';
+  el.style.left = (x||window.innerWidth/2)+'px';
+  el.style.top  = (y||200)+'px';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 950);
+}
+
+function start(){
+  idx=0;
+  G.pts = 0; G.streak = 0; G.p1pts = 0;
+  used = BANK.map(slot => Math.floor(Math.random()*slot.length));
+  show('game');
+  updateScoreBanner();
+  // show record on start screen next time
+  const sr = $('start-record');
+  if(G.record > 0){
+    sr.classList.remove('hide');
+    sr.innerHTML = `🏆 Tu récord: <b>${G.record} pts</b> en <b>${G.gamesWon}</b> partida${G.gamesWon!==1?'s':''}`;
+  }
+  renderPills();
+  loadProblem();
+}
+
+function renderPills(){
+  const p=$('pills'); p.innerHTML='';
+  for(let i=0;i<5;i++){
+    const d=document.createElement('div');
+    d.className='pill'+(i<idx?' done':'')+(i===idx?' current':'');
+    d.textContent=i<idx?'✓':(i+1);
+    p.appendChild(d);
+  }
+}
+
+function loadProblem(){
+  current = BANK[idx][used[idx]];
+  const el=$('prob');
+  el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade');
+  el.innerHTML = `<span class="icon">${current.icon}</span><p style="margin:0">${current.q}</p>`;
+  $('ans').value=''; $('ans').focus();
+  $('fb').className='feedback';
+  remaining=TIME;
+  updateTimer();
+  clearInterval(timerId);
+  timerId=setInterval(tick,1000);
+}
+
+function updateTimer(){
+  $('bar').style.width=(remaining/TIME*100)+'%';
+  $('time').textContent=remaining+'s';
+  $('time').classList.toggle('low',remaining<=10);
+}
+
+function tick(){
+  remaining--;
+  updateTimer();
+  if(remaining<=0){ clearInterval(timerId); G.streak=0; updateScoreBanner(); show('timeout'); }
+}
+
+function check(){
+  const v=parseFloat($('ans').value.replace(',','.'));
+  if(isNaN(v)){ $('ans').focus(); return; }
+  if(Math.abs(v-current.a)<0.01){
+    clearInterval(timerId);
+    G.streak++;
+    // Points: base 10 + time bonus + streak bonus
+    const timeBonus = Math.floor(remaining/6);          // 0–10 pts
+    const streakBonus = G.streak>=3 ? G.streak*2 : 0;  // racha ≥3
+    const earned = 10 + timeBonus + streakBonus;
+    G.p1pts += earned;
+    const rect = $('ans').getBoundingClientRect();
+    addPoints(earned, rect.left+50, rect.top-10);
+    updateScoreBanner();
+    const fb=$('fb'); fb.className='feedback ok';
+    fb.textContent='✅ ¡Correcto! +'+earned+' pts'+(streakBonus?' 🔥 Racha x'+G.streak:'');
+    setTimeout(()=>{ idx++; if(idx>=5){ show('win'); } else { renderPills(); loadProblem(); } }, 950);
+  } else {
+    G.streak=0; updateScoreBanner();
+    const fb=$('fb'); fb.className='feedback err'; fb.textContent='❌ No es correcto. ¡El molinero te da otro!';
+    const slot=BANK[idx]; let next=used[idx];
+    if(slot.length>1){ while(next===used[idx]) next=Math.floor(Math.random()*slot.length); used[idx]=next; }
+    setTimeout(()=>{ $('fb').className='feedback'; loadProblem(); }, 1100);
+  }
+}
+
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!$('game').classList.contains('hide')) check(); });
+
+// =====================================================================
+// FASE 2 — El Código de las Aspas (Simon Says con puntos)
+// =====================================================================
+const P2_ROUNDS = 7;  // más rondas = más difícil
+let p2s={lives:3,round:0,sequence:[],playerIdx:0,phase:'idle',streak:0,showTimer:null,infinite:false};
+
+function phase2Intro(){ show('p2intro'); syncP2ScoreDisplay(); }
+
+function syncP2ScoreDisplay(){
+  const pd=$('p2-pts-disp'), pr=$('p2-rec-disp');
+  if(pd) pd.textContent=G.pts;
+  if(pr) pr.textContent=G.record;
+}
+
+function startP2(){
+  show('p2game');
+  p2s={lives:3,round:0,sequence:[],playerIdx:0,phase:'idle',streak:0,showTimer:null,infinite:false};
+  $('p2round-suffix').textContent='/7';
+  $('p2-inf-badge').style.display='none';
+  syncP2ScoreDisplay();
+  renderLives();
+  nextRound();
+}
+
+function startInfinite(){
+  show('p2game');
+  // Keep points accumulating, reset lives and round but keep G.pts
+  p2s={lives:3,round:0,sequence:[],playerIdx:0,phase:'idle',streak:0,showTimer:null,infinite:true};
+  $('p2round-suffix').textContent='';
+  $('p2-inf-badge').style.display='';
+  syncP2ScoreDisplay();
+  renderLives();
+  nextRound();
+}
+
+function renderLives(){
+  for(let i=0;i<3;i++) $('h'+i).classList.toggle('lost',i>=p2s.lives);
+}
+
+function nextRound(){
+  p2s.round++;
+  // In normal mode, 7 rounds = win. In infinite mode, never ends.
+  if(!p2s.infinite && p2s.round>P2_ROUNDS){ return endP2(true); }
+  p2s.sequence.push(Math.floor(Math.random()*4));
+  p2s.playerIdx=0;
+  p2s.phase='showing';
+  $('p2round').textContent=p2s.round;
+  $('p2streak').textContent=p2s.streak;
+  setStatus('👀 ¡Observa!','watching');
+  $('p2hub').textContent='👀';
+  disablePads(true);
+  // Speed: 750ms → 200ms, keeps getting faster beyond round 7
+  const speed=Math.max(200,750-(p2s.round-1)*75);
+  showSequence(0,speed);
+}
+
+function showSequence(idx,speed){
+  if(idx>=p2s.sequence.length){
+    setTimeout(()=>{
+      p2s.phase='input';
+      setStatus('👆 ¡Tu turno! Repite la secuencia','your-turn');
+      $('p2hub').textContent='⚙️';
+      disablePads(false);
+    },speed*0.6);
+    return;
+  }
+  const padId=p2s.sequence[idx];
+  setTimeout(()=>{
+    litPad(padId,speed*0.55);
+    p2s.showTimer=setTimeout(()=>showSequence(idx+1,speed),speed);
+  },speed*0.1+(idx===0?500:0));
+}
+
+function litPad(padId,duration){
+  const el=$('pad'+padId); if(!el) return;
+  el.classList.add('lit');
+  setTimeout(()=>el.classList.remove('lit'),duration);
+}
+
+function disablePads(on){
+  for(let i=0;i<4;i++){ const el=$('pad'+i); if(el) el.style.pointerEvents=on?'none':'auto'; }
+}
+
+function setStatus(txt,cls){
+  const el=$('p2status'); el.textContent=txt; el.className='p2-status '+(cls||'');
+}
+
+function padClick(padId){
+  if(p2s.phase!=='input') return;
+  litPad(padId,220);
+  const expected=p2s.sequence[p2s.playerIdx];
+  if(padId===expected){
+    p2s.playerIdx++;
+    if(p2s.playerIdx>=p2s.sequence.length){
+      p2s.phase='idle';
+      p2s.streak++;
+      $('p2streak').textContent=p2s.streak;
+      disablePads(true);
+      // Points per round: 15 base + ronda × 5 + racha bonus
+      const roundPts=15+(p2s.round*5)+(p2s.streak>=3?p2s.streak*3:0);
+      addPoints(roundPts, window.innerWidth/2, 200);
+      syncP2ScoreDisplay();
+      setStatus('✅ ¡Correcto! +'+roundPts+' pts'+(p2s.streak>=3?' 🔥':''),'correct');
+      $('p2hub').textContent='✅';
+      setTimeout(()=>nextRound(),1000);
+    }
+  } else {
+    p2s.lives--; p2s.streak=0;
+    $('p2streak').textContent=0;
+    renderLives(); disablePads(true); p2s.phase='idle';
+    const el=$('pad'+padId);
+    if(el){ el.classList.add('wrong'); setTimeout(()=>el.classList.remove('wrong'),400); }
+    if(p2s.lives<=0){
+      setStatus('💔 ¡Sin vidas!','wrong');
+      setTimeout(()=>endP2(false,'💔 Te quedaste sin vidas. ¡La secuencia te venció!'),700);
+    } else {
+      setStatus(`❌ ¡Error! Te quedan ${p2s.lives} vida${p2s.lives>1?'s':''}. Repitiendo…`,'wrong');
+      $('p2hub').textContent='❌';
+      setTimeout(()=>{
+        p2s.playerIdx=0; p2s.phase='showing';
+        setStatus('👀 ¡Observa de nuevo!','watching');
+        $('p2hub').textContent='👀';
+        const speed=Math.max(240,750-(p2s.round-1)*75);
+        showSequence(0,speed);
+      },1300);
+    }
+  }
+}
+
+function endP2(won,msg){
+  p2s.phase='idle';
+  clearTimeout(p2s.showTimer);
+  disablePads(true);
+  if(won && !p2s.infinite){
+    G.gamesWon++;
+    const wasRecord = G.pts > G.record;
+    if(wasRecord) G.record = G.pts;
+    show('final');
+    $('fin-score').textContent=G.pts;
+    $('fin-record').textContent=G.record;
+    $('fin-games').textContent=G.gamesWon;
+    $('fin-newrecord').classList.toggle('hide',!wasRecord);
+    const msgs=['¡Las aspas giran a tu favor! Vuelve a jugar para superar tu marca.',
+      '¡El molinero está orgulloso! ¿Podrás mejorar tu récord?',
+      '¡Maestro del molino! Cada partida te hace más rápido.',
+      '¡Leyenda del trigo! El molino nunca para... ¡ni tú tampoco!'];
+    $('fin-msg').textContent=msgs[Math.floor(Math.random()*msgs.length)];
+    const sr=$('start-record');
+    sr.classList.remove('hide');
+    sr.innerHTML=`🏆 Tu récord: <b>${G.record} pts</b> en <b>${G.gamesWon}</b> partida${G.gamesWon!==1?'s':''}`;
+  } else {
+    // Lost (or infinite mode game over)
+    if(p2s.infinite){
+      // Update record from infinite run
+      if(G.pts > G.record) G.record = G.pts;
+      $('p2losemsg').innerHTML = `♾️ Modo Infinito — llegaste a la ronda <b>${p2s.round}</b>.<br>
+        Puntos acumulados: <b>${G.pts}</b> | Récord: <b>${G.record}</b>`;
+    } else {
+      $('p2losemsg').textContent=msg||'No conseguiste completar la secuencia.';
+    }
+    show('p2lose');
+  }
+}
+</script>
+</body>
+</html>

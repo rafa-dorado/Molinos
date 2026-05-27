@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Manual Técnico Interactivo: Molinos</title>
+<style>
+    :root {
+        --primary: #0284c7;
+        --primary-dark: #0369a1;
+        --accent: #38bdf8;
+        --bg: #0f172a;
+        --bg-2: #1e293b;
+        --card: #f8fafc;
+        --success: #22c55e;
+        --warn: #f59e0b;
+        --danger: #ef4444;
+        --ink: #0f172a;
+        --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+        background: radial-gradient(circle at 20% 10%, #1e3a8a 0%, var(--bg) 60%);
+        color: #e2e8f0;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        margin: 0; overflow: hidden;
+        display: flex; justify-content: center; align-items: center;
+        min-height: 100vh;
+    }
+    #main-container {
+        position: relative; width: 950px; height: 700px;
+        background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 60%, #86efac 100%);
+        border-radius: 18px;
+        box-shadow: 0 25px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.05);
+        overflow: hidden;
+    }
+    canvas { display: block; cursor: none; }
+
+    /* === Fase aprendizaje === */
+    #learning-phase {
+        position: absolute; inset: 0;
+        background: linear-gradient(160deg, #0f172a, #1e293b);
+        color: #e2e8f0;
+        z-index: 150;
+        display: flex; flex-direction: column; align-items: center;
+        padding: 32px; overflow: hidden;
+    }
+    #learning-phase h1 {
+        margin: 0 0 6px;
+        font-size: 1.9rem; letter-spacing: .5px;
+        background: linear-gradient(90deg, #38bdf8, #a78bfa);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    #learning-phase .subtitle { color: #94a3b8; margin-bottom: 18px; }
+    .progress-track {
+        width: 320px; height: 6px; background: #334155; border-radius: 99px;
+        overflow: hidden; margin-bottom: 22px;
+    }
+    .progress-fill {
+        width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent), var(--success));
+        transition: width .5s cubic-bezier(.4,0,.2,1);
+    }
+    .lab-grid {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+        width: 100%; max-width: 760px;
+    }
+    .lab-item {
+        background: rgba(30,41,59,.7);
+        backdrop-filter: blur(8px);
+        border: 1px solid #334155;
+        border-radius: 14px; padding: 22px; text-align: center;
+        transition: all .35s cubic-bezier(.4,0,.2,1);
+        cursor: pointer; position: relative; overflow: hidden;
+    }
+    .lab-item::before {
+        content: ''; position: absolute; inset: 0;
+        background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(56,189,248,.15), transparent 60%);
+        opacity: 0; transition: opacity .3s;
+    }
+    .lab-item:hover::before { opacity: 1; }
+    .lab-item:hover { border-color: var(--accent); transform: translateY(-4px); box-shadow: 0 12px 30px -10px rgba(56,189,248,.4); }
+    .lab-item.unlocked {
+        border-color: var(--success);
+        background: linear-gradient(160deg, rgba(34,197,94,.15), rgba(30,41,59,.7));
+    }
+    .icon-box {
+        font-size: 42px; margin-bottom: 10px;
+        display: inline-block; transition: transform .6s cubic-bezier(.34,1.56,.64,1);
+    }
+    .lab-item:hover .icon-box { transform: rotate(15deg) scale(1.1); }
+    .lab-item.unlocked .icon-box { animation: pop .6s ease; }
+    @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.4) rotate(360deg)} 100%{transform:scale(1)} }
+    .lab-item b { color: #f1f5f9; font-size: 1rem; }
+    .lab-item p { font-size: .82rem; margin: 6px 0 0; color: #94a3b8; line-height: 1.4; }
+    .status-dot {
+        width: 10px; height: 10px; background: #475569; border-radius: 50%;
+        position: absolute; top: 12px; right: 12px; transition: all .3s;
+    }
+    .unlocked .status-dot { background: var(--success); box-shadow: 0 0 12px var(--success); }
+
+    #tutorial-msg {
+        margin-top: 22px; font-weight: 600; color: var(--accent);
+        letter-spacing: .5px; font-size: .9rem;
+    }
+    #start-btn {
+        display: none; margin-top: 18px; padding: 14px 44px;
+        background: linear-gradient(135deg, var(--success), #16a34a);
+        color: white; border: none; border-radius: 10px; cursor: pointer;
+        font-weight: 700; font-size: 1rem; letter-spacing: 1px;
+        box-shadow: 0 10px 30px -8px rgba(34,197,94,.6);
+        transition: transform .2s;
+        animation: glow 2s ease-in-out infinite;
+    }
+    #start-btn:hover { transform: translateY(-2px) scale(1.02); }
+    @keyframes glow {
+        0%,100% { box-shadow: 0 10px 30px -8px rgba(34,197,94,.6); }
+        50% { box-shadow: 0 10px 40px -4px rgba(34,197,94,.9); }
+    }
+
+    /* === HUD === */
+    #hud {
+        position: absolute; top: 18px; left: 18px; right: 18px;
+        display: flex; justify-content: space-between; gap: 10px;
+        pointer-events: none; z-index: 10;
+    }
+    .stat {
+        background: rgba(15,23,42,.85);
+        backdrop-filter: blur(10px);
+        color: #f1f5f9;
+        padding: 10px 16px; border-radius: 10px;
+        border: 1px solid rgba(56,189,248,.3);
+        text-align: center; min-width: 110px;
+        font-size: .75rem; letter-spacing: 1px;
+    }
+    .stat b { display: block; font-size: 1.3rem; margin-top: 2px; color: var(--accent); }
+    .stat-bar { width: 110px; height: 8px; background: #334155; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    #bar { width: 0%; height: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--success));
+        transition: width .15s ease; border-radius: 99px;
+    }
+
+    #level-toast {
+        position: absolute; top: 50%; left: 50%;
+        transform: translate(-50%,-50%) scale(.8);
+        background: rgba(15,23,42,.95); color: var(--accent);
+        padding: 20px 50px; border-radius: 14px;
+        font-size: 1.6rem; font-weight: 700; letter-spacing: 2px;
+        border: 1px solid var(--accent);
+        opacity: 0; pointer-events: none; z-index: 40;
+        transition: all .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    #level-toast.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+
+    /* === Quiz === */
+    #quiz-overlay {
+        position: absolute; inset: 0;
+        background: rgba(15,23,42,.92);
+        backdrop-filter: blur(8px);
+        display: none;
+        flex-direction: column; align-items: center; justify-content: center;
+        padding: 40px; z-index: 50; color: #e2e8f0;
+    }
+    .quiz-card {
+        max-width: 520px; width: 100%;
+        background: linear-gradient(160deg, #1e293b, #0f172a);
+        border: 1px solid #334155;
+        border-radius: 16px; padding: 32px;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0,0,0,.5);
+        animation: slideIn .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes slideIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    #q-title {
+        color: var(--accent); margin: 0 0 8px;
+        font-size: .8rem; letter-spacing: 3px;
+    }
+    #q-text { font-size: 1.15rem; margin: 0 0 22px; line-height: 1.5; color: #f1f5f9; }
+    .opt {
+        width: 100%; padding: 14px 18px; margin: 6px 0;
+        border: 1px solid #334155; border-radius: 10px;
+        cursor: pointer; background: rgba(15,23,42,.6); color: #e2e8f0;
+        font-size: .95rem; text-align: left;
+        transition: all .2s;
+    }
+    .opt:hover:not(:disabled) {
+        border-color: var(--accent); background: rgba(56,189,248,.1);
+        transform: translateX(4px);
+    }
+    .opt.correct { border-color: var(--success); background: rgba(34,197,94,.15); color: #bbf7d0; }
+    .opt.wrong { border-color: var(--danger); background: rgba(239,68,68,.15); color: #fecaca; }
+    .opt:disabled { cursor: default; }
+    #feedback {
+        display: none; padding: 14px; margin-top: 14px;
+        border-radius: 10px; font-size: .9rem; line-height: 1.5;
+        background: rgba(15,23,42,.6);
+        border-left: 3px solid var(--accent);
+        text-align: left;
+    }
+    #next-btn {
+        display: none; margin-top: 18px; width: 100%; padding: 14px;
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        color: white; border: none; border-radius: 10px; cursor: pointer;
+        font-weight: 700; letter-spacing: 1px;
+        transition: transform .2s;
+    }
+    #next-btn:hover { transform: translateY(-2px); }
+
+    /* === Sound toggle === */
+    #sound-btn {
+        position: absolute; bottom: 16px; right: 16px;
+        width: 38px; height: 38px; border-radius: 50%;
+        background: rgba(15,23,42,.85); color: #e2e8f0;
+        border: 1px solid #334155; cursor: pointer;
+        z-index: 20; font-size: 16px;
+        display: flex; align-items: center; justify-content: center;
+    }
+    #sound-btn:hover { border-color: var(--accent); }
+</style>
+</head>
+<body><style>
+#pwd-overlay{
+  position:fixed;inset:0;z-index:99999;
+  background:linear-gradient(160deg,#1a0e0a 0%,#3a2410 50%,#1a0e0a 100%);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Georgia',serif;
+}
+#pwd-box{
+  background:linear-gradient(160deg,#fff8e7,#f5e6b3);
+  border:4px solid #5a3a1b;border-radius:20px;
+  padding:36px 32px;width:min(400px,92vw);text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 0 30px rgba(212,160,23,.1);
+  position:relative;
+}
+#pwd-box::before{
+  content:'';position:absolute;inset:7px;
+  border:2px dashed rgba(90,58,27,.3);border-radius:14px;pointer-events:none;
+}
+#pwd-box h2{
+  margin:0 0 6px;font-size:1.7rem;color:#3a2410;
+  text-shadow:1px 1px 0 #f4c95d;letter-spacing:.5px;
+}
+#pwd-box p{color:#6b4423;font-style:italic;font-size:.9rem;margin:0 0 20px}
+#pwd-input{
+  width:100%;padding:14px;font-size:1.5rem;text-align:center;
+  border:3px solid #5a3a1b;border-radius:10px;background:#fff;
+  color:#3a2410;font-family:'Courier New',monospace;font-weight:bold;
+  letter-spacing:4px;outline:none;margin-bottom:12px;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.1);
+}
+#pwd-input:focus{border-color:#e8a93a;box-shadow:0 0 12px rgba(232,169,58,.4)}
+#pwd-btn{
+  width:100%;padding:15px;font-size:1.1rem;font-weight:bold;
+  background:linear-gradient(180deg,#f4c95d,#e8a93a);
+  color:#3a2410;border:3px solid #5a3a1b;border-radius:10px;
+  cursor:pointer;font-family:'Georgia',serif;
+  box-shadow:0 4px 0 #5a3a1b;transition:transform .15s,box-shadow .15s;
+}
+#pwd-btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 #5a3a1b}
+#pwd-btn:active{transform:translateY(0);box-shadow:0 2px 0 #5a3a1b}
+#pwd-err{
+  margin-top:10px;color:#d64545;font-weight:bold;font-size:.9rem;
+  min-height:22px;transition:all .2s;
+}
+#pwd-shake{animation:pwdShake .4s ease}
+@keyframes pwdShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+</style>
+<div id="pwd-overlay">
+  <div id="pwd-box">
+    <h2>🔐 Acceso restringido</h2>
+    <p>Introduce la contraseña para jugar a<br><b>Agua</b></p>
+    <input id="pwd-input" type="password" maxlength="10" placeholder="••••••" autocomplete="off"/>
+    <button id="pwd-btn" onclick="checkPwd()">🔓 Entrar</button>
+    <div id="pwd-err"></div>
+  </div>
+</div>
+<script>
+(function(){
+  function checkPwd(){
+    var v=document.getElementById('pwd-input').value.trim();
+    if(v==='720416'){
+      var o=document.getElementById('pwd-overlay');
+      o.style.transition='opacity .5s';o.style.opacity='0';
+      setTimeout(function(){o.remove();},520);
+    } else {
+      var b=document.getElementById('pwd-box');
+      b.classList.remove('pwd-shake');void b.offsetWidth;b.classList.add('pwd-shake');
+      document.getElementById('pwd-err').textContent='❌ Contraseña incorrecta. Inténtalo de nuevo.';
+      document.getElementById('pwd-input').value='';
+      document.getElementById('pwd-input').focus();
+    }
+  }
+  window.checkPwd=checkPwd;
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&document.getElementById('pwd-overlay'))checkPwd();
+  });
+})();
+</script>
+
+<div id="main-container">
+    <div id="learning-phase">
+        <h1>⚡ Laboratorio de Mecanismos Eólicos</h1>
+        <p class="subtitle">Explora cada componente para desbloquear la simulación</p>
+
+        <div class="progress-track"><div class="progress-fill" id="learn-progress"></div></div>
+
+        <div class="lab-grid">
+            <div class="lab-item" data-id="0">
+                <div class="status-dot"></div>
+                <div class="icon-box">⚙️</div>
+                <b>Engranaje Vitruviano</b>
+                <p>Transmisión que cambia el eje de giro horizontal a vertical.</p>
+            </div>
+            <div class="lab-item" data-id="1">
+                <div class="status-dot"></div>
+                <div class="icon-box">🌬️</div>
+                <b>Timón de Orientación</b>
+                <p>Alinea las aspas con la dirección del flujo de aire.</p>
+            </div>
+            <div class="lab-item" data-id="2">
+                <div class="status-dot"></div>
+                <div class="icon-box">🧲</div>
+                <b>Bobina de Inducción</b>
+                <p>Genera corriente eléctrica por movimiento magnético.</p>
+            </div>
+            <div class="lab-item" data-id="3">
+                <div class="status-dot"></div>
+                <div class="icon-box">🦾</div>
+                <b>Pala de Compuesto</b>
+                <p>Materiales ligeros y resistentes con baja inercia.</p>
+            </div>
+        </div>
+
+        <div id="tutorial-msg">[ Activa los 4 módulos para iniciar la simulación ]</div>
+        <button id="start-btn">▶ ACCEDER A LA SIMULACIÓN</button>
+    </div>
+
+    <div id="hud">
+        <div class="stat">PUNTOS<b id="score">0</b></div>
+        <div class="stat">NIVEL<b id="level-val">1</b></div>
+        <div class="stat">VIENTO<b id="wind-val">0.0</b></div>
+        <div class="stat">CARGA<div class="stat-bar"><div id="bar"></div></div></div>
+    </div>
+
+    <div id="level-toast"></div>
+
+    <canvas id="canvas"></canvas>
+
+    <button id="sound-btn" title="Sonido">🔊</button>
+
+    <div id="quiz-overlay">
+        <div class="quiz-card">
+            <h2 id="q-title">VALIDACIÓN DE CONOCIMIENTO</h2>
+            <p id="q-text"></p>
+            <div id="opts"></div>
+            <div id="feedback"></div>
+            <button id="next-btn">SIGUIENTE FASE →</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ====== CANVAS ======
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 950; canvas.height = 700;
+
+// ====== STATE ======
+let state = "LEARN", score = 0, fill = 0, level = 0;
+const interacts = [false, false, false, false];
+const bucket = { x: 425, targetX: 425, y: 580, w: 110, h: 75 };
+const tap = { x: 475, target: 475 };
+let drops = [], wind = 0, wave = 0, obstacles = [];
+let particles = [], clouds = [], turbineAngle = 0;
+let soundOn = true;
+
+// ====== AUDIO (sintético) ======
+let audioCtx = null;
+function getAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+}
+function beep(freq=440, dur=0.08, type='sine', vol=0.08) {
+    if (!soundOn) return;
+    try {
+        const ac = getAudio();
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.value = vol;
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+        o.connect(g); g.connect(ac.destination);
+        o.start(); o.stop(ac.currentTime + dur);
+    } catch(e) {}
+}
+
+// ====== PREGUNTAS ======
+const questions = [
+    { q: "¿Qué nombre técnico tiene el engranaje romano que cambia el eje?",
+      opts: ["Engranaje Vitruviano", "Piñón de Cadena", "Diferencial"], ans: 0,
+      info: "Vitruvio describió este sistema de madera para moler grano eficientemente." },
+    { q: "¿Cómo se llama la parte del molino que lo orienta al viento?",
+      opts: ["Anemómetro", "Timón de cola o Caperuza giratoria", "Velamen fijo"], ans: 1,
+      info: "Permite que las aspas siempre reciban el viento de frente." },
+    { q: "¿Qué fenómeno físico genera la electricidad en la turbina?",
+      opts: ["Combustión", "Inducción Electromagnética", "Fusión nuclear"], ans: 1,
+      info: "Imanes girando cerca de bobinas de cobre inducen una corriente eléctrica." },
+    { q: "¿Por qué las palas modernas no se rompen con vientos fuertes?",
+      opts: ["Porque son de metal sólido", "Por el uso de materiales compuestos (Fibra)", "Porque son de goma"], ans: 1,
+      info: "La fibra de carbono es ligera para girar y muy resistente para no partirse." }
+];
+
+// ====== FASE APRENDIZAJE ======
+document.querySelectorAll('.lab-item').forEach(el => {
+    el.addEventListener('mousemove', e => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+    el.addEventListener('click', () => interact(parseInt(el.dataset.id)));
+});
+
+function interact(id) {
+    if (interacts[id]) return;
+    interacts[id] = true;
+    document.querySelector(`.lab-item[data-id="${id}"]`).classList.add('unlocked');
+    beep(440 + id * 80, 0.12, 'triangle', 0.1);
+    const done = interacts.filter(Boolean).length;
+    document.getElementById('learn-progress').style.width = (done/4*100) + '%';
+    if (done === 4) {
+        document.getElementById('tutorial-msg').style.display = 'none';
+        document.getElementById('start-btn').style.display = 'block';
+        beep(660, 0.15, 'sine', 0.1);
+        setTimeout(() => beep(880, 0.2, 'sine', 0.1), 120);
+    }
+}
+
+document.getElementById('start-btn').addEventListener('click', initGame);
+document.getElementById('next-btn').addEventListener('click', resume);
+document.getElementById('sound-btn').addEventListener('click', () => {
+    soundOn = !soundOn;
+    document.getElementById('sound-btn').innerText = soundOn ? '🔊' : '🔇';
+});
+
+// ====== INIT GAME ======
+function initGame() {
+    document.getElementById('learning-phase').style.display = 'none';
+    state = 'PLAY';
+    initClouds();
+    createObstacles();
+    showToast('NIVEL 1');
+    loop();
+}
+
+function initClouds() {
+    clouds = [];
+    for (let i = 0; i < 5; i++) {
+        clouds.push({ x: Math.random()*950, y: 50 + Math.random()*120, s: 0.2 + Math.random()*0.4, r: 20 + Math.random()*15 });
+    }
+}
+
+function createObstacles() {
+    obstacles = [];
+    for (let i = 0; i < level + 1; i++) {
+        obstacles.push({ x: Math.random()*700, y: 220 + (i*90), w: 140, s: (2 + i) * (Math.random() < .5 ? 1 : -1) });
+    }
+}
+
+function showToast(text) {
+    const t = document.getElementById('level-toast');
+    t.innerText = text;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1400);
+}
+
+// ====== DIBUJOS DE FONDO ======
+function drawBackground() {
+    // cielo gradiente
+    const sky = ctx.createLinearGradient(0, 0, 0, 700);
+    sky.addColorStop(0, '#bae6fd');
+    sky.addColorStop(0.6, '#e0f2fe');
+    sky.addColorStop(0.85, '#bbf7d0');
+    sky.addColorStop(1, '#86efac');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 950, 700);
+
+    // sol
+    ctx.fillStyle = 'rgba(254,240,138,.7)';
+    ctx.beginPath(); ctx.arc(820, 110, 45, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(254,240,138,.3)';
+    ctx.beginPath(); ctx.arc(820, 110, 70, 0, Math.PI*2); ctx.fill();
+
+    // nubes
+    clouds.forEach(c => {
+        c.x += c.s + wind*0.1;
+        if (c.x > 1000) c.x = -50;
+        if (c.x < -50) c.x = 1000;
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI*2);
+        ctx.arc(c.x + c.r*0.8, c.y + 4, c.r*0.8, 0, Math.PI*2);
+        ctx.arc(c.x - c.r*0.8, c.y + 4, c.r*0.7, 0, Math.PI*2);
+        ctx.fill();
+    });
+
+    // colinas de fondo
+    ctx.fillStyle = '#86efac';
+    ctx.beginPath(); ctx.moveTo(0, 600);
+    ctx.quadraticCurveTo(200, 540, 400, 590);
+    ctx.quadraticCurveTo(650, 640, 950, 580);
+    ctx.lineTo(950, 700); ctx.lineTo(0, 700); ctx.closePath(); ctx.fill();
+
+    // turbina decorativa de fondo
+    drawTurbine(120, 480, 35);
+    drawTurbine(780, 510, 30);
+}
+
+function drawTurbine(x, y, r) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(x - 4, y, 8, 100);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turbineAngle);
+    ctx.fillStyle = '#f1f5f9';
+    for (let i = 0; i < 3; i++) {
+        ctx.rotate((Math.PI*2)/3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-3, -r);
+        ctx.lineTo(3, -r*1.1);
+        ctx.closePath();
+        ctx.fill();
+    }
+    ctx.fillStyle = '#475569';
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+}
+
+// ====== PARTÍCULAS DE VIENTO ======
+function spawnWindLine() {
+    if (Math.abs(wind) < 0.5) return;
+    if (Math.random() < 0.15) {
+        particles.push({
+            x: wind > 0 ? -10 : 960,
+            y: 100 + Math.random()*400,
+            vx: wind * 3,
+            life: 1
+        });
+    }
+}
+function drawParticles() {
+    particles.forEach((p, i) => {
+        p.x += p.vx; p.life -= 0.008;
+        if (p.life <= 0 || p.x < -20 || p.x > 970) { particles.splice(i, 1); return; }
+        ctx.strokeStyle = `rgba(255,255,255,${p.life * 0.6})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx*4, p.y);
+        ctx.stroke();
+    });
+}
+
+// ====== CURSOR / BUCKET ======
+function drawBucket() {
+    const {x, y, w, h} = bucket;
+    // sombra
+    ctx.fillStyle = 'rgba(0,0,0,.15)';
+    ctx.beginPath(); ctx.ellipse(x + w/2, y + h + 8, w/2, 6, 0, 0, Math.PI*2); ctx.fill();
+
+    // agua
+    if (fill > 0) {
+        const hf = (fill/100) * (h - 6); wave += 0.18;
+        const grad = ctx.createLinearGradient(0, y + h - hf, 0, y + h);
+        grad.addColorStop(0, '#7dd3fc'); grad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.moveTo(x + 4, y + h - 3);
+        for (let i = 0; i <= w - 8; i++) {
+            ctx.lineTo(x + 4 + i, y + h - hf + Math.sin(i*0.12 + wave)*3);
+        }
+        ctx.lineTo(x + w - 4, y + h - 3); ctx.closePath(); ctx.fill();
+    }
+    // contenedor
+    ctx.strokeStyle = '#0369a1'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x, y); ctx.lineTo(x + 8, y + h);
+    ctx.lineTo(x + w - 8, y + h); ctx.lineTo(x + w, y);
+    ctx.stroke();
+    // borde superior
+    ctx.strokeStyle = '#075985'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + w + 4, y); ctx.stroke();
+}
+
+// ====== EFECTO SPLASH ======
+function splash(x, y) {
+    for (let i = 0; i < 5; i++) {
+        particles.push({
+            x, y, vx: (Math.random()-.5)*3, vy: -Math.random()*3 - 1,
+            life: 1, splash: true
+        });
+    }
+}
+
+// ====== LOOP ======
+function loop() {
+    if (state === 'PLAY') {
+        drawBackground();
+
+        // Viento
+        wind = Math.sin(Date.now() * 0.0008) * (2 + level * 0.6);
+        turbineAngle += wind * 0.02;
+        document.getElementById('wind-val').innerText = wind.toFixed(1);
+
+        spawnWindLine();
+        drawParticles();
+
+        // Grifo (móvil)
+        tap.x += (tap.target - tap.x) * 0.025;
+        if (Math.abs(tap.x - tap.target) < 8) tap.target = Math.random()*830 + 60;
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(tap.x - 30, 0, 60, 22);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(tap.x - 18, 22, 36, 14);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(tap.x - 10, 36, 20, 8);
+
+        // Bucket
+        bucket.x += (bucket.targetX - bucket.x) * 0.18;
+        bucket.x = Math.max(0, Math.min(950 - bucket.w, bucket.x));
+
+        // Drops
+        if (Math.random() < 0.08 + level*0.01) {
+            drops.push({ x: tap.x, y: 44, vx: wind, vy: 4 + level*0.5 });
+        }
+        for (let i = drops.length - 1; i >= 0; i--) {
+            const d = drops[i];
+            d.x += d.vx; d.y += d.vy; d.vy += 0.05;
+            // partícula splash
+            if (d.splash) {
+                d.x += d.vx; d.y += d.vy;
+                d.life -= 0.04;
+                ctx.fillStyle = `rgba(56,189,248,${d.life})`;
+                ctx.beginPath(); ctx.arc(d.x, d.y, 2, 0, Math.PI*2); ctx.fill();
+                if (d.life <= 0) drops.splice(i, 1);
+                continue;
+            }
+            // gota
+            ctx.fillStyle = '#0284c7';
+            ctx.beginPath();
+            ctx.ellipse(d.x, d.y, 4, 6, 0, 0, Math.PI*2);
+            ctx.fill();
+
+            // colisión obstáculo
+            let hit = false;
+            for (const o of obstacles) {
+                if (d.x > o.x && d.x < o.x + o.w && d.y > o.y && d.y < o.y + 10) {
+                    splash(d.x, d.y); drops.splice(i, 1); hit = true; break;
+                }
+            }
+            if (hit) continue;
+            // colisión bucket
+            if (d.y > bucket.y && d.y < bucket.y + 25 && d.x > bucket.x + 8 && d.x < bucket.x + bucket.w - 8) {
+                fill = Math.min(100, fill + 4); updateHUD();
+                splash(d.x, bucket.y);
+                beep(600 + Math.random()*200, 0.04, 'sine', 0.04);
+                drops.splice(i, 1); continue;
+            }
+            if (d.y > 700) drops.splice(i, 1);
+        }
+
+        // Obstáculos (plataformas móviles)
+        obstacles.forEach(o => {
+            o.x += o.s;
+            if (o.x > 810 || o.x < 0) o.s *= -1;
+            const grad = ctx.createLinearGradient(0, o.y, 0, o.y + 10);
+            grad.addColorStop(0, '#94a3b8'); grad.addColorStop(1, '#64748b');
+            ctx.fillStyle = grad;
+            ctx.fillRect(o.x, o.y, o.w, 10);
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(o.x, o.y + 8, o.w, 2);
+        });
+
+        drawBucket();
+
+        if (fill >= 100) triggerQuiz();
+    }
+    requestAnimationFrame(loop);
+}
+
+// ====== QUIZ ======
+function triggerQuiz() {
+    state = 'QUIZ';
+    beep(523, 0.1, 'sine', 0.08);
+    setTimeout(() => beep(659, 0.12, 'sine', 0.08), 100);
+    const q = questions[level % questions.length];
+    document.getElementById('quiz-overlay').style.display = 'flex';
+    document.getElementById('q-text').innerText = q.q;
+    const optCont = document.getElementById('opts');
+    optCont.innerHTML = '';
+    document.getElementById('feedback').style.display = 'none';
+    document.getElementById('next-btn').style.display = 'none';
+    q.opts.forEach((o, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt'; btn.innerText = o;
+        btn.onclick = () => {
+            const buttons = optCont.querySelectorAll('.opt');
+            buttons.forEach(b => b.disabled = true);
+            const f = document.getElementById('feedback');
+            f.style.display = 'block';
+            if (i === q.ans) {
+                btn.classList.add('correct');
+                score += 200;
+                f.style.borderLeftColor = '#22c55e';
+                f.innerHTML = '<b style="color:#86efac">✓ SISTEMA SINCRONIZADO</b><br>' + q.info;
+                beep(784, 0.15, 'sine', 0.1);
+                setTimeout(() => beep(1046, 0.2, 'sine', 0.1), 130);
+            } else {
+                btn.classList.add('wrong');
+                buttons[q.ans].classList.add('correct');
+                score = Math.max(0, score - 100);
+                f.style.borderLeftColor = '#ef4444';
+                f.innerHTML = '<b style="color:#fecaca">✗ ERROR EN PROCESAMIENTO</b><br>' + q.info;
+                beep(200, 0.2, 'sawtooth', 0.08);
+            }
+            document.getElementById('score').innerText = score;
+            document.getElementById('next-btn').style.display = 'block';
+        };
+        optCont.appendChild(btn);
+    });
+}
+
+function resume() {
+    level++;
+    fill = 0;
+    state = 'PLAY';
+    drops = [];
+    document.getElementById('level-val').innerText = level + 1;
+    updateHUD();
+    document.getElementById('quiz-overlay').style.display = 'none';
+    createObstacles();
+    showToast('NIVEL ' + (level + 1));
+}
+
+function updateHUD() {
+    document.getElementById('bar').style.width = fill + '%';
+}
+
+canvas.addEventListener('mousemove', e => {
+    const r = canvas.getBoundingClientRect();
+    bucket.targetX = (e.clientX - r.left) - bucket.w/2;
+});
+</script>
+</body>
+</html>
